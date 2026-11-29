@@ -70,7 +70,9 @@ def day_date(n):
 
 
 def pct(a, b):
-    return round(100 * a / b, 1) if b else 0.0
+    """A percentage to one decimal place, or a whole number when the decimal is 0, so it shows as 100%, not 100.0%."""
+    v = round(100 * a / b, 1) if b else 0
+    return int(v) if v == int(v) else v
 
 
 def daily():
@@ -116,6 +118,8 @@ def main():
     dmarc_none = f"v=DMARC1; p=none; rua={RUA}"
     dmarc_q = f"v=DMARC1; p=quarantine; rua={RUA}"
     d1, dz, dm, de = (day_date(n).isoformat() for n in (1, ZOHO_DKIM_DAY, MAILCHIMP_DKIM_DAY, ENFORCE_DAY))
+    # The aggregate reports covering the last day arrive the day after, so the report is dated then.
+    dr = day_date(ENFORCE_DAY + 1).isoformat()
 
     data = {
         "label": LABEL,
@@ -129,7 +133,7 @@ def main():
         "dns_host": "The domain registrar's DNS",
         "timeline": {
             "audit": AUDIT.isoformat(), "setup_call": d1, "zoho_dkim": dz, "mailchimp_dkim": dm, "enforcement": de,
-            "report_date": de, "enforcement_day": ENFORCE_DAY, "zoho_dkim_day": ZOHO_DKIM_DAY,
+            "report_date": dr, "enforcement_day": ENFORCE_DAY, "zoho_dkim_day": ZOHO_DKIM_DAY,
             "mailchimp_dkim_day": MAILCHIMP_DKIM_DAY, "newsletter_days": list(NEWSLETTER_DAYS),
         },
         "notes": {
@@ -137,7 +141,7 @@ def main():
             "placeholders": "Values in angle brackets are placeholders for values that are unique to each account, such as DKIM keys. A real report shows the exact values.",
         },
         "headline": {
-            "messages_seen": total, "share_passing": pct(ok, total), "forged_caught": forged, "days_monitored": DAYS,
+            "messages_seen": total, "share_passing": pct(ok, total), "forged_spotted": forged, "days_monitored": DAYS,
             "legitimate_messages": legit, "legitimate_share_passing_after_fixes": pct(ok_after, legit_after),
         },
         "sources": SOURCES,
@@ -171,7 +175,7 @@ def main():
              "undo": "Turn off DKIM signing in the Google Admin console, then delete the record."},
             {"record": "DKIM, Zoho Invoice", "type": "TXT", "host": ZOHO_DKIM_HOST, "old": "(none)", "new": ZOHO_DKIM_VALUE, "date": dz,
              "reason": "Lets Zoho Invoice sign invoices with the business's domain.",
-             "undo": "Delete the record. Zoho Invoice then sends from its own address instead."},
+             "undo": "Delete the record and turn off domain authentication in Zoho Invoice."},
             {"record": "DKIM, Mailchimp (1 of 2)", "type": "CNAME", "host": MC_HOST.format(n=1), "old": "(none)", "new": MC_VALUE.format(n=1), "date": dm,
              "reason": "Lets Mailchimp sign the newsletter with the business's domain.",
              "undo": "Delete the record and remove the domain's authentication in Mailchimp."},
@@ -248,7 +252,7 @@ def main():
         f.write("\n")
     h = data["headline"]
     print(f"wrote {OUT.relative_to(ROOT)}: {h['messages_seen']} messages, {h['share_passing']}% passing, "
-          f"{h['forged_caught']} forged, {h['days_monitored']} days")
+          f"{h['forged_spotted']} forged, {h['days_monitored']} days")
 
 
 if __name__ == "__main__":

@@ -147,8 +147,9 @@ def chart():
 
 
 def headline_table():
-    rows = [["Messages seen", f"{H['messages_seen']:,}"], ["Share passing DMARC", f"{H['share_passing']}%"],
-            ["Forged messages caught", f"{H['forged_caught']:,}"], ["Days monitored", f"{H['days_monitored']}"]]
+    rows = [[f"Your mail passing DMARC since day {T['mailchimp_dkim_day']}", f"{H['legitimate_share_passing_after_fixes']}%"],
+            ["Messages seen", f"{H['messages_seen']:,}"], ["Forged messages spotted", f"{H['forged_spotted']:,}"],
+            ["Days monitored", f"{H['days_monitored']}"]]
     t = Table([[P(a, "cell"), PX(f'<font name="Helvetica-Bold" size="12">{b}</font>', "cell")] for a, b in rows],
               colWidths=[60 * mm, 40 * mm])
     t.setStyle(TableStyle([("LINEBELOW", (0, 0), (-1, -1), 0.5, RULE), ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
@@ -202,10 +203,10 @@ def make_pdf():
             "mail you really sent has passed DMARC. Mail providers are now asked to send forged mail to spam. The next "
             "step, after another month of clean reports, is p=reject, which asks them to refuse it outright."),
           Spacer(1, 3 * mm), P(f"The {H['days_monitored']} days in numbers", "h2"), headline_table(), Spacer(1, 2 * mm),
-          P(f"The {H['share_passing']}% counts every message: the {H['forged_caught']} forged ones, which are meant to "
-            "fail, and mail sent before Zoho Invoice and Mailchimp had their DKIM records. Forged messages caught "
-            f"counts the forged messages found in the reports; from day {T['enforcement_day']}, providers were asked "
-            "to send them to spam.", "small"),
+          P("Your mail means the three services that send as your domain: Google Workspace, Zoho Invoice and "
+            f"Mailchimp. Forged messages spotted counts the forged messages found in the reports. Until day "
+            f"{T['enforcement_day']} the policy was p=none, so they were only reported; from day {T['enforcement_day']}, "
+            "providers were asked to send them to spam.", "small"),
           P("The three records", "h2"),
           table([[t, gloss[t]] for t in ("SPF", "DKIM", "DMARC")], [22 * mm, 152 * mm], head=False),
           PageBreak()]
@@ -246,10 +247,14 @@ def make_pdf():
     rows = [["Source", "Sends", "Messages", "Pass rate", "Verdict"]]
     for s in D["sources"]:
         rows.append([s["name"], s["role"], f"{s['messages']:,}", f"{s['pass_rate']}%", s["verdict"]])
-    f += [table(rows, [30 * mm, 42 * mm, 18 * mm, 18 * mm, 66 * mm]), Spacer(1, 2 * mm),
-          P("The pass rates for Zoho Invoice and Mailchimp include the days before their DKIM records went live; every "
-            "message from both has passed since. The unknown sender is forged mail: it uses your address without access "
-            "to any of your accounts, which is exactly what DMARC is there to stop.", "small"),
+    rows.append(["All messages", "", f"{H['messages_seen']:,}", f"{H['share_passing']}%", "Every message, forged mail included."])
+    f += [table(rows, [30 * mm, 42 * mm, 18 * mm, 18 * mm, 66 * mm],
+                extra=[("LINEABOVE", (0, -1), (-1, -1), 1, INK)]), Spacer(1, 2 * mm),
+          P(f"The {H['share_passing']}% counts every message: the {H['forged_spotted']} forged ones, which are meant to "
+            "fail, and mail sent before Zoho Invoice and Mailchimp had their DKIM records. The pass rates for Zoho "
+            "Invoice and Mailchimp include those early days; every message from both has passed since. The unknown "
+            "sender is forged mail: it uses your address without access to any of your accounts, which is exactly what "
+            "DMARC is there to stop.", "small"),
           Spacer(1, 3 * mm),
           KeepTogether([P("What you need to do from now on", "h2")] + bullets(D["owner_tasks"])), PageBreak()]
 
@@ -326,25 +331,28 @@ def make_xlsx():
     wb.properties.title = f"Email security records: {D['domain']} ({LABEL})"
     wb.properties.subject = LABEL
     wb.properties.created = wb.properties.modified = FIXED_TIME
-    PCT = '0.0"%"'
+    # General shows 85.4 as 85.4 and 100 as 100, so whole percentages appear without ".0".
+    PCT = 'General"%"'
 
     summary = [
         ["Business", f"{D['business']} (fictional)"], ["Domain", D["domain"]], ["Email provider", D["provider"]],
         ["DNS hosted at", D["dns_host"]], ["First check", LD["audit"]], ["Setup call", LD["setup_call"]],
-        ["Enforcement", LD["enforcement"]], ["Messages seen", H["messages_seen"]],
-        ["Share passing DMARC (%)", H["share_passing"]], ["Forged messages caught", H["forged_caught"]],
-        ["Days monitored", H["days_monitored"]],
-        [f"Real mail passing since day {T['mailchimp_dkim_day']} (%)", H["legitimate_share_passing_after_fixes"]],
+        ["Enforcement", LD["enforcement"]], ["Report date", LD["report_date"]],
+        [f"Your mail passing DMARC since day {T['mailchimp_dkim_day']} (%)", H["legitimate_share_passing_after_fixes"]],
+        ["Messages seen", H["messages_seen"]], ["Forged messages spotted", H["forged_spotted"]],
+        ["Days monitored", H["days_monitored"]], ["Share of all messages passing DMARC (%)", H["share_passing"]],
         ["Current DMARC policy", "p=quarantine"], ["Recommended next step", "p=reject, after another month of clean reports"],
-        # Notes go last so the percentage rows above keep their positions.
-        ["Note on the share passing", f"Includes the {H['forged_caught']} forged messages, which are meant to fail, and the "
+        ["Note on the share passing", f"Includes the {H['forged_spotted']} forged messages, which are meant to fail, and the "
                                       "days before Zoho Invoice and Mailchimp had their DKIM records."],
+        ["Note on forged messages", f"Spotted in the reports. Until day {T['enforcement_day']} the policy was p=none, so they "
+                                    f"were only reported; from day {T['enforcement_day']}, providers were asked to send them to spam."],
         ["Note on days", D["notes"]["days"]],
         ["Note on placeholders", D["notes"]["placeholders"]],
     ]
     ws = sheet(wb, "Summary", ["Item", "Value"], summary, [38, 60])
-    for r in (11, 14):  # the two percentages
-        ws.cell(r, 2).number_format = PCT
+    for r, (label, _) in enumerate(summary, 3):
+        if label.endswith("(%)"):
+            ws.cell(r, 2).number_format = PCT
     for r in range(3, 3 + len(summary)):
         ws.cell(r, 2).alignment = Alignment(horizontal="left", vertical="top", wrap_text=True)
 

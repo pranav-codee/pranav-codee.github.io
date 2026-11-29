@@ -19,11 +19,11 @@ SPF is a list, published by you, of the servers allowed to send email for your d
 
 ### DKIM: is the seal intact?
 
-DKIM adds a digital signature to every message you send. The matching public key sits in your domain's records, and the receiving provider uses it to check the signature. It works like the sealed cover your bank posts a new cheque book in: if the seal is unbroken and carries the bank's mark, you know who sent it and that nobody opened it on the way.
+DKIM adds a digital signature to every message you send. The matching public key sits in your domain's records, and the receiving provider uses it to check the signature. It works like the sealed envelope your bank sends a new cheque book in: if the seal is unbroken and carries the bank's mark, you know who sent it and that nobody opened it on the way.
 
 ### DMARC: what should the guard do?
 
-DMARC ties the two together. It tells providers what to do with a message that claims to be from you but fails both checks: deliver it anyway, send it to spam, or refuse it. It also asks providers to send you a daily report of who has been sending email in your name, which is how you discover senders you had forgotten about.
+DMARC ties the two together. It tells providers what you would like done with a message that claims to be from you but fails both checks: deliver it anyway, send it to spam, or refuse it. It also asks providers to send you a daily report of who has been sending email in your name, which is how you discover senders you had forgotten about.
 
 DMARC has one more rule that matters. The domain that passed SPF or DKIM has to match the domain in the From line. A tool that passes SPF for its own domain, while putting your address in the From line, does not count.
 
@@ -39,7 +39,7 @@ Most small businesses send far fewer than 5,000 messages a day, so the bulk rule
 
 ### 1. A tool sends as you without being authorised
 
-Your invoicing software, your online store and your newsletter service may all send email with your address in the From line. Each one has to be authorised in your domain's records, usually with a DKIM record that the tool gives you in its settings. If nobody added it, every invoice that tool sends fails the checks, even though email from your own mailbox works perfectly. This is the cause I see most often, because the tool appears to work on the first day and the problem only shows up later, in your customers' spam folders.
+Your invoicing software, your online store and your newsletter service may all send email with your address in the From line. Each one has to be authorised in your domain's records, usually with a DKIM record that the tool gives you in its settings. If nobody added it, every invoice that tool sends fails the checks, even though email from your own mailbox works perfectly. It is one of the most common causes, and an easy one to miss: the tool appears to work on the first day, and the problem only shows up later, in your customers' spam folders.
 
 ### 2. Two SPF records on one domain
 
@@ -69,7 +69,7 @@ Before changing anything, write down each record's old value. Every change is a 
 
 ### Monitor, then enforce
 
-Leave DMARC at p=none for two to four weeks and read the reports. They show every service sending in your name and whether it passes. When every real sender passes, move to p=quarantine, which sends failing mail to spam, and later to p=reject, which refuses it. Moving straight to enforcement without watching first is how a business ends up sending its own invoices to spam.
+Leave DMARC at p=none for two to four weeks and read the reports. They show every service sending in your name and whether it passes. When every real sender passes, move to p=quarantine, which asks mail providers to send failing mail to spam, and later to p=reject, which asks them to refuse it. Moving straight to enforcement without watching first is how a business ends up sending its own invoices to spam.
 
 ## Where this leaves you
 

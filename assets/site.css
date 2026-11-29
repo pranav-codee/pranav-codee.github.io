@@ -160,6 +160,7 @@ main.col{padding-top:4.5rem;padding-bottom:2rem}
 .tbl td{padding:.7rem .75rem .7rem 0;border-bottom:1px solid var(--rule-soft);vertical-align:top}
 .tbl .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .tbl tr.best td{font-weight:600}
+.tbl tr.total td{font-weight:600;border-top:1px solid var(--rule)}
 .pager{display:flex;justify-content:space-between;gap:1.5rem;margin-top:5rem;padding-top:1.5rem;border-top:1px solid var(--rule-soft)}
 .pager a{text-decoration:none;display:flex;flex-direction:column;gap:.15rem;max-width:48%}
 .pager a:hover{text-decoration:underline;text-decoration-color:var(--faint)}

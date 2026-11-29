@@ -9,6 +9,7 @@ import ipaddress
 import json
 import re
 import unittest
+from datetime import date, timedelta
 from pathlib import Path
 
 from openpyxl import load_workbook
@@ -29,10 +30,13 @@ XLSX = load_workbook(DIR / "records.xlsx")  # values only: the workbook has no f
 DASH = (DIR / "dashboard.html").read_text(encoding="utf-8")
 INDEX = (DIR / "index.html").read_text(encoding="utf-8")
 
+YOUR_MAIL = f"Your mail passing DMARC since day {DATA['timeline']['mailchimp_dkim_day']}"
+# The headline figures, in order. The owner's own figure comes first; the overall share,
+# which includes forged mail, appears in the tables but is not a headline figure.
 FIGURES = {
+    YOUR_MAIL: f"{H['legitimate_share_passing_after_fixes']}%",
     "Messages seen": f"{H['messages_seen']:,}",
-    "Share passing DMARC": f"{H['share_passing']}%",
-    "Forged messages caught": f"{H['forged_caught']:,}",
+    "Forged messages spotted": f"{H['forged_spotted']:,}",
     "Days monitored": f"{H['days_monitored']}",
 }
 
@@ -56,7 +60,7 @@ class DataIsConsistent(unittest.TestCase):
             self.assertEqual(d["pass"], sum(s["pass"] for s in d["sources"].values()))
             self.assertLessEqual(d["pass"], d["messages"])
         self.assertEqual(H["messages_seen"], sum(d["messages"] for d in days))
-        self.assertEqual(H["forged_caught"], sum(d["sources"]["unknown"]["messages"] for d in days))
+        self.assertEqual(H["forged_spotted"], sum(d["sources"]["unknown"]["messages"] for d in days))
         self.assertAlmostEqual(H["share_passing"], round(100 * sum(d["pass"] for d in days) / H["messages_seen"], 1))
         for s in DATA["sources"]:
             self.assertEqual(s["messages"], sum(d["sources"][s["id"]]["messages"] for d in days))
@@ -70,7 +74,7 @@ class DataIsConsistent(unittest.TestCase):
         self.assertLess(rate(before), rate(after))
         self.assertEqual(rate(after), 1.0)
         self.assertTrue(all(d["sources"]["unknown"]["pass"] == 0 for d in days))
-        self.assertGreater(H["forged_caught"], 0)
+        self.assertGreater(H["forged_spotted"], 0)
 
 
 class FiguresMatchEverywhere(unittest.TestCase):
@@ -84,8 +88,10 @@ class FiguresMatchEverywhere(unittest.TestCase):
     def test_xlsx_summary(self):
         summary = {r[0]: r[1] for r in sheet_rows("Summary")}
         self.assertEqual(summary["Messages seen"], H["messages_seen"])
-        self.assertEqual(summary["Share passing DMARC (%)"], H["share_passing"])
-        self.assertEqual(summary["Forged messages caught"], H["forged_caught"])
+        self.assertEqual(summary[YOUR_MAIL + " (%)"], H["legitimate_share_passing_after_fixes"])
+        self.assertEqual(summary["Share of all messages passing DMARC (%)"], H["share_passing"])
+        self.assertEqual(summary["Forged messages spotted"], H["forged_spotted"])
+        self.assertEqual(summary["Report date"], DATA["long_dates"]["report_date"])
         self.assertEqual(summary["Days monitored"], H["days_monitored"])
 
     def test_xlsx_daily_matches_data_json(self):
@@ -111,6 +117,9 @@ class FiguresMatchEverywhere(unittest.TestCase):
     def test_dashboard(self):
         for label, value in FIGURES.items():
             self.assertRegex(DASH, rf"<dt>{re.escape(label)}</dt><dd>{re.escape(value)}</dd>", label)
+        dts = re.findall(r"<dt>(.*?)</dt>", DASH)
+        self.assertEqual(dts, list(FIGURES), "headline figures and their order")
+        self.assertIn(f'<td class="num">{H["messages_seen"]:,}</td><td class="num">{H["share_passing"]}%</td>', DASH)
         for s in DATA["sources"]:
             self.assertIn(f'<td class="num">{s["messages"]:,}</td><td class="num">{s["pass_rate"]}%</td>', DASH, s["name"])
         self.assertEqual(DASH.count('<g class="pt">'), len(DATA["days"]))
@@ -158,6 +167,27 @@ class NothingReal(unittest.TestCase):
             for host in re.findall(r"[a-z0-9.-]+\.(?:com|in|net|org)\b", text):
                 self.assertTrue(host.endswith(("google.com", "zoho.com", "mailchimp.com", "gmail.com")),
                                 f"{name}: unexpected real domain {host}")
+
+
+
+class Wording(unittest.TestCase):
+    def test_no_caught_and_report_date_after_enforcement(self):
+        for name, text in (("pdf", PDF_TEXT), ("dashboard", DASH), ("index", INDEX)):
+            self.assertNotIn("caught", text.lower(), name)
+        self.assertEqual(date.fromisoformat(DATA["timeline"]["report_date"]),
+                         date.fromisoformat(DATA["timeline"]["enforcement"]) + timedelta(days=1))
+        self.assertIn(f"Report date {DATA['long_dates']['report_date']}", PDF_TEXT)
+
+    def test_whole_percentages_have_no_decimal(self):
+        for name, text in (("pdf", PDF_TEXT), ("dashboard", DASH), ("index", INDEX)):
+            self.assertIsNone(re.search(r"\d\.0%", text), name)
+        for ws in XLSX.worksheets:
+            for row in ws.iter_rows(min_row=3):
+                for c in row:
+                    if isinstance(c.value, float):
+                        self.assertNotEqual(c.value, int(c.value), f"{ws.title}!{c.coordinate} is a whole float")
+                    if "%" in c.number_format:
+                        self.assertEqual(c.number_format, 'General"%"', f"{ws.title}!{c.coordinate}")
 
 
 if __name__ == "__main__":

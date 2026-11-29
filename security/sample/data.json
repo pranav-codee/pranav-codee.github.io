@@ -13,7 +13,7 @@
   "zoho_dkim": "2026-10-08",
   "mailchimp_dkim": "2026-10-10",
   "enforcement": "2026-10-26",
-  "report_date": "2026-10-26",
+  "report_date": "2026-10-27",
   "enforcement_day": 21,
   "zoho_dkim_day": 3,
   "mailchimp_dkim_day": 5,
@@ -30,10 +30,10 @@
  "headline": {
   "messages_seen": 2174,
   "share_passing": 85.4,
-  "forged_caught": 61,
+  "forged_spotted": 61,
   "days_monitored": 21,
   "legitimate_messages": 2113,
-  "legitimate_share_passing_after_fixes": 100.0
+  "legitimate_share_passing_after_fixes": 100
  },
  "sources": [
   {
@@ -48,7 +48,7 @@
    "verdict": "Yours. Passing from day 1.",
    "messages": 1232,
    "passed": 1232,
-   "pass_rate": 100.0
+   "pass_rate": 100
   },
   {
    "id": "zoho",
@@ -61,7 +61,7 @@
    "verdict": "Yours. Passing since its DKIM record went live on day 3.",
    "messages": 170,
    "passed": 153,
-   "pass_rate": 90.0
+   "pass_rate": 90
   },
   {
    "id": "mailchimp",
@@ -89,7 +89,7 @@
    "verdict": "Not yours. Every message failed. From day 21, providers were asked to send it to spam.",
    "messages": 61,
    "passed": 0,
-   "pass_rate": 0.0
+   "pass_rate": 0
   }
  ],
  "days": [
@@ -307,7 +307,7 @@
    "policy": "none",
    "messages": 88,
    "pass": 81,
-   "share_pass": 92.0,
+   "share_pass": 92,
    "sources": {
     "google": {
      "messages": 66,
@@ -359,7 +359,7 @@
    "policy": "none",
    "messages": 313,
    "pass": 313,
-   "share_pass": 100.0,
+   "share_pass": 100,
    "sources": {
     "google": {
      "messages": 67,
@@ -541,7 +541,7 @@
    "policy": "none",
    "messages": 311,
    "pass": 308,
-   "share_pass": 99.0,
+   "share_pass": 99,
    "sources": {
     "google": {
      "messages": 61,
@@ -593,7 +593,7 @@
    "policy": "none",
    "messages": 10,
    "pass": 10,
-   "share_pass": 100.0,
+   "share_pass": 100,
    "sources": {
     "google": {
      "messages": 10,
@@ -753,7 +753,7 @@
    "new": "<placeholder: value shown in Zoho Invoice>",
    "date": "2026-10-08",
    "reason": "Lets Zoho Invoice sign invoices with the business's domain.",
-   "undo": "Delete the record. Zoho Invoice then sends from its own address instead."
+   "undo": "Delete the record and turn off domain authentication in Zoho Invoice."
   },
   {
    "record": "DKIM, Mailchimp (1 of 2)",
@@ -951,6 +951,6 @@
   "zoho_dkim": "8 October 2026",
   "mailchimp_dkim": "10 October 2026",
   "enforcement": "26 October 2026",
-  "report_date": "26 October 2026"
+  "report_date": "27 October 2026"
  }
 }

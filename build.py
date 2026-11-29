@@ -757,8 +757,9 @@ SAMPLE_FLAG = f'<p class="sample-flag mono">{escape(SAMPLE["label"])}</p>'
 
 def sample_stats():
     h = SAMPLE["headline"]
-    items = [("Messages seen", f'{h["messages_seen"]:,}'), ("Share passing DMARC", f'{h["share_passing"]}%'),
-             ("Forged messages caught", f'{h["forged_caught"]:,}'), ("Days monitored", f'{h["days_monitored"]}')]
+    items = [(f'Your mail passing DMARC since day {SAMPLE["timeline"]["mailchimp_dkim_day"]}',
+              f'{h["legitimate_share_passing_after_fixes"]}%'), ("Messages seen", f'{h["messages_seen"]:,}'),
+             ("Forged messages spotted", f'{h["forged_spotted"]:,}'), ("Days monitored", f'{h["days_monitored"]}')]
     return '<dl class="stats">' + "".join(f"<div><dt>{a}</dt><dd>{b}</dd></div>" for a, b in items) + "</dl>"
 
 
@@ -807,6 +808,9 @@ def chart_summary():
 def sample_sources_table():
     rows_ = "".join(f'<tr><td>{escape(s["name"])}</td><td>{escape(s["role"])}</td><td class="num">{s["messages"]:,}</td>'
                     f'<td class="num">{s["pass_rate"]}%</td><td>{escape(s["verdict"])}</td></tr>' for s in SAMPLE["sources"])
+    h = SAMPLE["headline"]
+    rows_ += (f'<tr class="total"><td>All messages</td><td></td><td class="num">{h["messages_seen"]:,}</td>'
+              f'<td class="num">{h["share_passing"]}%</td><td>Every message, forged mail included.</td></tr>')
     return ('<section class="tbl-scroll" tabindex="0" aria-label="Sending sources">'
             '<table class="tbl"><thead><tr><th scope="col">Source</th><th scope="col">Sends</th>'
             '<th scope="col" class="num">Messages</th><th scope="col" class="num">Pass rate</th><th scope="col">Verdict</th></tr></thead>'
@@ -825,6 +829,10 @@ def sample_daily_table():
 
 S_T = SAMPLE["timeline"]
 S_LD = SAMPLE["long_dates"]
+SAMPLE_STATS_NOTE = (f"Your mail means the three services that send as the domain: Google Workspace, Zoho Invoice and Mailchimp. "
+                     f"Forged messages spotted counts the forged messages found in the reports. Until day {S_T['enforcement_day']} "
+                     f"the policy was p=none, so they were only reported; from day {S_T['enforcement_day']}, providers were asked "
+                     f"to send them to spam.")
 SAMPLE_INDEX = f"""
 {SAMPLE_FLAG}
 <header class="case-head">
@@ -857,7 +865,7 @@ SAMPLE_INDEX = f"""
 <section class="sec">
   {lead("Results")}
   {sample_stats()}
-  <p class="soft">Of the mail the business really sent, {SAMPLE["headline"]["legitimate_share_passing_after_fixes"]}% has passed DMARC since day {S_T["mailchimp_dkim_day"]}. The failures after that are forged messages.</p>
+  <p class="soft">{SAMPLE_STATS_NOTE}</p>
 </section>
 
 <section class="sec">
@@ -888,6 +896,7 @@ SAMPLE_DASHBOARD = f"""
 <section class="sec">
   {lead("Headline figures")}
   {sample_stats()}
+  <p class="soft">{SAMPLE_STATS_NOTE}</p>
 </section>
 
 <section class="sec">
@@ -904,6 +913,7 @@ SAMPLE_DASHBOARD = f"""
 <section class="sec">
   {lead("Sources")}
   {sample_sources_table()}
+  <p class="soft">The {SAMPLE["headline"]["share_passing"]}% counts every message: the {SAMPLE["headline"]["forged_spotted"]} forged ones, which are meant to fail, and mail sent before Zoho Invoice and Mailchimp had their DKIM records. Every message from both services has passed since.</p>
 </section>
 
 <nav class="pager" aria-label="Sample report"><a href="{{up}}security/sample/index.html"><span class="mono">back to</span>Sample report</a><a class="next" href="report.pdf"><span class="mono">read</span>The full report (PDF)</a></nav>
