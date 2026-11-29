@@ -58,7 +58,9 @@ THEME_HASH = "sha256-" + base64.b64encode(hashlib.sha256(THEME_BOOT.encode()).di
 if GOATCOUNTER_CODE is not None and not re.fullmatch(r"[a-z0-9-]+", GOATCOUNTER_CODE):
     raise SystemExit("GOATCOUNTER_CODE must be the site code only, such as mysite")
 _script_src = f"'self' '{THEME_HASH}'"
-_connect_src = "https://dns.google https://cloudflare-dns.com"
+# 'self' lets tools that read the site from inside the page, such as Lighthouse's
+# robots.txt check, fetch same-origin files; the site's own scripts never need it.
+_connect_src = "'self' https://dns.google https://cloudflare-dns.com"
 ANALYTICS = ""
 if GOATCOUNTER_CODE:
     _count = f"https://{GOATCOUNTER_CODE}.goatcounter.com/count"
@@ -192,7 +194,7 @@ def page(path, key, title, desc, body, not_found=False, published=None):
 <link rel="apple-touch-icon" href="{up}assets/apple-touch-icon.png">
 <link rel="manifest" href="{up}site.webmanifest">
 <link rel="alternate" type="application/atom+xml" title="Writing by Pranav H Nair" href="{up}writing/feed.xml">
-<link rel="preload" href="{up}assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{up}assets/fonts/archivo-latin-400-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{up}assets/site.css">
 <script src="{up}assets/site.js" defer></script>{ANALYTICS}
 </head>
@@ -234,7 +236,7 @@ PROJECTS = [
      "EPL's staff raise IT requests in the browser or Microsoft Teams. I designed, built and deployed it alone during my internship, then reviewed it the way an attacker would and hardened it.",
      "FastAPI, React, SQL Server, Entra ID", [("case study", "projects/epic.html")]),
     ("Buffer management and indexing for toyDB", "projects/toydb.html",
-     "A buffer manager, slotted pages and B+ tree bulk loading for a teaching database. The bulk loader builds the index with 73 page writes instead of 16,168.",
+     "A buffer manager, slotted pages and B+ tree bulk loading for a teaching database. The bulk loader builds the index in 73 page writes, where inserting key by key makes 18,030 page updates.",
      "C", [("case study", "projects/toydb.html"), ("source", "https://github.com/pranav-codee/toydb-storage-engine")]),
     ("MOD-U-GO, an online exam platform", "projects/mod-u-go.html",
      "Proctored exams in the browser, built by a team of four. I wrote classrooms, the grading flow, exam auto-locking and the access rules on student data.",
@@ -470,17 +472,18 @@ TOYDB = case_head("Buffer management and indexing for toyDB", "Three additions t
 
 <section class="sec">
   <h2 class="lead">Building the index three ways</h2>
-  <p>Same 17,813 roll-number keys, same 50-frame pool. Bulk loading packs leaves almost full, so the index is a third smaller and needs a fraction of the writes.</p>
+  <p>Same 17,813 roll-number keys, same 50-frame pool. Bulk loading packs leaves almost full, so the index is a third smaller, and it writes each page about once.</p>
   <section class="tbl-scroll" tabindex="0" aria-label="Index build results">
     <table class="tbl">
-      <thead><tr><th scope="col">Method</th><th scope="col" class="num">Index pages</th><th scope="col" class="num">Leaf fill</th><th scope="col" class="num">Build time</th><th scope="col" class="num">Page writes</th></tr></thead>
+      <thead><tr><th scope="col">Method</th><th scope="col" class="num">Index pages</th><th scope="col" class="num">Leaf fill</th><th scope="col" class="num">Build time</th><th scope="col" class="num">Index time</th><th scope="col" class="num">Page writes</th></tr></thead>
       <tbody>
-        <tr><td>Insert keys from the finished heap file</td><td class="num">110</td><td class="num">64.3%</td><td class="num">8.4 ms</td><td class="num">140</td></tr>
-        <tr><td>Insert keys while loading the heap file</td><td class="num">110</td><td class="num">64.3%</td><td class="num">2,001.9 ms</td><td class="num">16,168</td></tr>
-        <tr class="best"><td>Bulk load sorted keys (new)</td><td class="num">72</td><td class="num">98.8%</td><td class="num">6.6 ms</td><td class="num">73</td></tr>
+        <tr><td>Insert keys from the finished heap file</td><td class="num">110</td><td class="num">64.3%</td><td class="num">8.4 ms</td><td class="num">4.3 ms</td><td class="num">140</td></tr>
+        <tr><td>Insert keys while loading the heap file</td><td class="num">110</td><td class="num">64.3%</td><td class="num">2,001.9 ms</td><td class="num">23.2 ms</td><td class="num">16,168</td></tr>
+        <tr class="best"><td>Bulk load sorted keys (new)</td><td class="num">72</td><td class="num">98.8%</td><td class="num">6.6 ms</td><td class="num">1.3 ms</td><td class="num">73</td></tr>
       </tbody>
     </table>
   </section>
+  <p class="soft">The second method's build time includes loading the heap file through the same buffer pool. Times are means of five runs.</p>
 </section>
 
 <section class="sec">
@@ -649,6 +652,14 @@ def load_posts():
                 raise SystemExit(f"{f.name}: front matter needs {k}")
         if not re.fullmatch(r"[a-z0-9-]+", meta["slug"]):
             raise SystemExit(f"{f.name}: slug may use only a-z, 0-9 and hyphens")
+        draft = meta.get("draft", "false")
+        if draft not in ("true", "false"):
+            raise SystemExit(f"{f.name}: draft must be true or false")
+        if draft == "true":
+            # A draft is never built, listed, put in the feed, the sitemap or the Ctrl K menu.
+            # If it was published before, remove the old page so it can't linger.
+            (ROOT / "writing" / f"{meta['slug']}.html").unlink(missing_ok=True)
+            continue
         text = m.group(2)
         md = markdown.Markdown(extensions=["tables", "fenced_code", "sane_lists", "toc"], output_format="html",
                                extension_configs={"toc": {"slugify": heading_id}})

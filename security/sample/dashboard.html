@@ -2,7 +2,7 @@
 <html lang="en-IN">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-YuRQ4nuJ0uF0ixaggZuwo3yVDxI5myY9Vvw+RHwMG8k=' https://gc.zgo.at; style-src 'self'; font-src 'self'; img-src 'self'; connect-src https://dns.google https://cloudflare-dns.com https://pranavnair.goatcounter.com/count; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-YuRQ4nuJ0uF0ixaggZuwo3yVDxI5myY9Vvw+RHwMG8k=' https://gc.zgo.at; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self' https://dns.google https://cloudflare-dns.com https://pranavnair.goatcounter.com/count; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <script>try{var t=localStorage.getItem("theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}</script>
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -26,7 +26,7 @@
 <link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
 <link rel="manifest" href="../../site.webmanifest">
 <link rel="alternate" type="application/atom+xml" title="Writing by Pranav H Nair" href="../../writing/feed.xml">
-<link rel="preload" href="../../assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../assets/fonts/archivo-latin-400-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../../assets/site.css">
 <script src="../../assets/site.js" defer></script>
 <script data-goatcounter="https://pranavnair.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
@@ -108,7 +108,7 @@
 
 <section class="sec">
   <h2 class="lead">Sources</h2>
-  <section class="tbl-scroll" tabindex="0" aria-label="Sending sources"><table class="tbl"><thead><tr><th scope="col">Source</th><th scope="col">Sends</th><th scope="col" class="num">Messages</th><th scope="col" class="num">Pass rate</th><th scope="col">Verdict</th></tr></thead><tbody><tr><td>Google Workspace</td><td>Staff mailboxes</td><td class="num">1,232</td><td class="num">100.0%</td><td>Yours. Passing from day 1.</td></tr><tr><td>Zoho Invoice</td><td>Invoices and payment reminders</td><td class="num">170</td><td class="num">90.0%</td><td>Yours. Passing since its DKIM record went live on day 3.</td></tr><tr><td>Mailchimp</td><td>Weekly newsletter</td><td class="num">711</td><td class="num">66.4%</td><td>Yours. Passing since its DKIM records went live on day 5.</td></tr><tr><td>Unknown sender</td><td>Forged mail claiming to be from the business</td><td class="num">61</td><td class="num">0.0%</td><td>Not yours. Every message failed. Sent to spam from day 21.</td></tr></tbody></table></section>
+  <section class="tbl-scroll" tabindex="0" aria-label="Sending sources"><table class="tbl"><thead><tr><th scope="col">Source</th><th scope="col">Sends</th><th scope="col" class="num">Messages</th><th scope="col" class="num">Pass rate</th><th scope="col">Verdict</th></tr></thead><tbody><tr><td>Google Workspace</td><td>Staff mailboxes</td><td class="num">1,232</td><td class="num">100.0%</td><td>Yours. Passing from day 1.</td></tr><tr><td>Zoho Invoice</td><td>Invoices and payment reminders</td><td class="num">170</td><td class="num">90.0%</td><td>Yours. Passing since its DKIM record went live on day 3.</td></tr><tr><td>Mailchimp</td><td>Weekly newsletter</td><td class="num">711</td><td class="num">66.4%</td><td>Yours. Passing since its DKIM records went live on day 5.</td></tr><tr><td>Unknown sender</td><td>Forged mail claiming to be from the business</td><td class="num">61</td><td class="num">0.0%</td><td>Not yours. Every message failed. From day 21, providers were asked to send it to spam.</td></tr></tbody></table></section>
 </section>
 
 <nav class="pager" aria-label="Sample report"><a href="../../security/sample/index.html"><span class="mono">back to</span>Sample report</a><a class="next" href="report.pdf"><span class="mono">read</span>The full report (PDF)</a></nav>

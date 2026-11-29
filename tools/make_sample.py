@@ -165,8 +165,10 @@ def make_pdf():
     doc = SimpleDocTemplate(str(out), pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm, topMargin=20 * mm,
                             bottomMargin=20 * mm, title=f"Email security report: {D['domain']} ({LABEL})",
                             author=AUTHOR, subject=LABEL, creator="tools/make_sample.py", invariant=1)
-    src = {s["id"]: s for s in D["sources"]}
     f = []
+    gloss = {g["term"]: g["meaning"] for g in D["glossary"]}
+    real_share = H["legitimate_share_passing_after_fixes"]
+    real_share = "all" if real_share == 100 else f"{real_share}%"
 
     # 1. Cover
     f += [Spacer(1, 40 * mm), P(LABEL, "flag"), Spacer(1, 6 * mm), P("Email security report", "title"), Spacer(1, 4 * mm),
@@ -175,39 +177,47 @@ def make_pdf():
              ["First check", LD["audit"]], ["Setup call", LD["setup_call"]], ["Enforcement", LD["enforcement"]],
              ["Report date", LD["report_date"]], ["Period covered", f"{H['days_monitored']} days of DMARC reports"]]
     f += [table(cover, [45 * mm, 100 * mm], head=False), Spacer(1, 16 * mm),
-          P("This is a sample. The business, its domain, its staff and every figure are invented, and the IP addresses "
-            "come from ranges reserved for documentation. It shows the layout and depth of a real report.", "small"),
+          P("This is a sample. The business, its domain and every figure are invented, and the IP addresses come from "
+            "ranges reserved for documentation. It shows the layout and depth of a real report.", "small"),
           PageBreak()]
 
     # 2. Summary for the owner
-    f += [P("Summary for the owner", "h1"),
+    f += [P("Summary for the owner", "h1"), P(D["notes"]["days"], "small"),
           P("What was wrong", "h2"),
           P("Your domain had two SPF records. A domain may have only one, so SPF failed for every message you sent, "
-            "including invoices. DKIM, the signature that proves a message is really from you, had never been switched on "
-            "in Google Workspace, and Zoho Invoice and Mailchimp were sending as your domain without being authorised. "
-            "There was no DMARC record, so nothing told mail providers what to do with forged mail."),
+            "including invoices. DKIM, the signature that shows a message really came from you, had never been switched "
+            "on in Google Workspace, and Zoho Invoice and Mailchimp were sending as your domain without DKIM records of "
+            "their own. There was no DMARC record, so nothing told mail providers what to do with forged mail."),
           P("What it meant for you", "h2"),
-          P("Invoices, payment reminders and the newsletter were more likely to land in spam, and anyone could send "
-            "email that looked like it came from you with little to stop it."),
+          P("Invoices, payment reminders and the newsletter were more likely to land in spam, and it was easy for someone "
+            "else to send email that looked like it came from you."),
           P("What changed", "h2"),
           P(f"On {LD['setup_call']} the two SPF records were merged into one, DKIM was switched on for Google Workspace, "
-            f"and DMARC was published in monitoring mode. Zoho Invoice's DKIM record went live on day {T['zoho_dkim_day']} "
-            f"and Mailchimp's on day {T['mailchimp_dkim_day']}. After three weeks of reports showed every real sender "
-            f"passing, DMARC moved to p=quarantine on {LD['enforcement']}."),
+            f"and DMARC was published in monitoring mode (p=none), which collects reports without blocking anything. "
+            f"Zoho Invoice's DKIM record went live on day {T['zoho_dkim_day']} and Mailchimp's on day "
+            f"{T['mailchimp_dkim_day']}. After three weeks of reports showed every real sender passing, DMARC moved to "
+            f"p=quarantine on {LD['enforcement']}."),
           P("Where things stand now", "h2"),
-          P(f"Every service that sends as your domain passes. Since day {T['mailchimp_dkim_day']}, "
-            f"{H['legitimate_share_passing_after_fixes']}% of the mail you really sent has passed DMARC. Forged mail now "
-            "goes to spam. The next step, after another month of clean reports, is p=reject, which refuses it outright."),
-          Spacer(1, 4 * mm), P(f"The {H['days_monitored']} days in numbers", "h2"), headline_table(), Spacer(1, 3 * mm),
-          P("The share passing includes forged messages, which are meant to fail, and the days before each tool's DKIM "
-            "record went live.", "small"),
+          P(f"Every service that sends as your domain passes. Since day {T['mailchimp_dkim_day']}, {real_share} of the "
+            "mail you really sent has passed DMARC. Mail providers are now asked to send forged mail to spam. The next "
+            "step, after another month of clean reports, is p=reject, which asks them to refuse it outright."),
+          Spacer(1, 3 * mm), P(f"The {H['days_monitored']} days in numbers", "h2"), headline_table(), Spacer(1, 2 * mm),
+          P(f"The {H['share_passing']}% counts every message: the {H['forged_caught']} forged ones, which are meant to "
+            "fail, and mail sent before Zoho Invoice and Mailchimp had their DKIM records. Forged messages caught "
+            f"counts the forged messages found in the reports; from day {T['enforcement_day']}, providers were asked "
+            "to send them to spam.", "small"),
+          P("The three records", "h2"),
+          table([[t, gloss[t]] for t in ("SPF", "DKIM", "DMARC")], [22 * mm, 152 * mm], head=False),
           PageBreak()]
 
     # 3. Findings and checks
     rows = [["#", "Severity", "Finding", "What it meant", "Status"]]
     for x in D["findings"]:
         rows.append([str(x["id"]), coloured(x["severity"], SEV[x["severity"]]), x["finding"], x["impact"], x["status"]])
-    f += [P("Findings", "h1"), table(rows, [8 * mm, 18 * mm, 42 * mm, 62 * mm, 44 * mm]), Spacer(1, 8 * mm),
+    f += [P("Findings", "h1"),
+          P("High: affected every message, or left forged mail unchecked. Medium: affected one sending service. "
+            "Low: a tidy-up of something no longer needed.", "small"), Spacer(1, 2 * mm),
+          table(rows, [8 * mm, 18 * mm, 42 * mm, 62 * mm, 44 * mm]), Spacer(1, 8 * mm),
           P("Checks before and after", "h2")]
     rows = [["Check", "Before", "", "After", ""]]
     for c in D["checks"]:
@@ -216,13 +226,11 @@ def make_pdf():
     f += [table(rows, [38 * mm, 18 * mm, 50 * mm, 12 * mm, 56 * mm]), PageBreak()]
 
     # 4. Records before and after
-    f += [P("Records before and after", "h1"),
-          P("Values in angle brackets are placeholders. A real report shows the exact values from your accounts.", "small"),
-          P("Before", "h2")]
+    f += [P("Records before and after", "h1"), P(D["notes"]["placeholders"], "small"), P("Before", "h2")]
     rows = [["Type", "Host", "Value", "State"]] + [[r["type"], r["host"], r["value"], r["state"]] for r in D["records_before"]]
-    f += [table(rows, [17 * mm, 34 * mm, 76 * mm, 47 * mm], mono_cols=(1, 2)), Spacer(1, 4 * mm), P("After", "h2")]
+    f += [table(rows, [17 * mm, 34 * mm, 80 * mm, 43 * mm], mono_cols=(1, 2)), Spacer(1, 4 * mm), P("After", "h2")]
     rows = [["Type", "Host", "Value", "State"]] + [[r["type"], r["host"], r["value"], r["state"]] for r in D["records_after"]]
-    f += [table(rows, [17 * mm, 44 * mm, 76 * mm, 37 * mm], mono_cols=(1, 2)), Spacer(1, 4 * mm),
+    f += [table(rows, [17 * mm, 40 * mm, 82 * mm, 35 * mm], mono_cols=(1, 2)), Spacer(1, 4 * mm),
           P("DMARC, step by step", "h2")]
     rows = [["When", "Record", "What it does"]]
     for s in D["dmarc_steps"]:
@@ -231,22 +239,31 @@ def make_pdf():
 
     # 5. The checks passing, and what to do from now on
     f += [P("The checks passing", "h1"),
-          P(f"Share of mail passing DMARC each day, from the setup call to enforcement. The dip on day 4 is the newsletter, "
-            f"sent just before Mailchimp's DKIM records went live. Later dips are days with little real mail, when a few "
-            f"forged messages made up a large share.", "body"),
+          P("Share of mail passing DMARC each day, from the setup call to enforcement. The dip on day 4 is the newsletter, "
+            "sent just before Mailchimp's DKIM records went live. Later dips are days with little real mail, when a few "
+            "forged messages made up a large share.", "body"),
           chart(), Spacer(1, 3 * mm)]
     rows = [["Source", "Sends", "Messages", "Pass rate", "Verdict"]]
     for s in D["sources"]:
         rows.append([s["name"], s["role"], f"{s['messages']:,}", f"{s['pass_rate']}%", s["verdict"]])
-    f += [table(rows, [30 * mm, 42 * mm, 18 * mm, 18 * mm, 66 * mm]), Spacer(1, 6 * mm),
+    f += [table(rows, [30 * mm, 42 * mm, 18 * mm, 18 * mm, 66 * mm]), Spacer(1, 2 * mm),
+          P("The pass rates for Zoho Invoice and Mailchimp include the days before their DKIM records went live; every "
+            "message from both has passed since. The unknown sender is forged mail: it uses your address without access "
+            "to any of your accounts, which is exactly what DMARC is there to stop.", "small"),
+          Spacer(1, 3 * mm),
           KeepTogether([P("What you need to do from now on", "h2")] + bullets(D["owner_tasks"])), PageBreak()]
 
-    # 6. Technical appendix
+    # 6. Technical appendix. The change log uses two rows per change, so long
+    # record values get the full width instead of breaking mid-word.
     f += [P("Technical appendix", "h1"), P("DNS change log", "h2")]
-    rows = [["Date", "Record", "Host", "New value", "How to undo"]]
+    rows, spans = [["Date", "Record", "Host", "How to undo"]], []
     for c in D["dns_changes"]:
-        rows.append([date.fromisoformat(c["date"]).strftime("%d %b").lstrip("0"), c["record"], c["host"], c["new"], c["undo"]])
-    f += [table(rows, [15 * mm, 27 * mm, 37 * mm, 51 * mm, 44 * mm], mono_cols=(2, 3)), Spacer(1, 4 * mm),
+        rows.append([date.fromisoformat(c["date"]).strftime("%d %b").lstrip("0"), c["record"], c["host"], c["undo"]])
+        rows.append([PX(f'<font name="Helvetica" color="{MUTED.hexval()}">New value: </font>{escape(c["new"])}', "cellmono"), "", "", ""])
+        spans.append(len(rows) - 1)
+    extra = [x for r in spans for x in (("SPAN", (0, r), (-1, r)), ("LINEBELOW", (0, r - 1), (-1, r - 1), 1, colors.white),
+                                         ("TOPPADDING", (0, r), (-1, r), 0), ("BOTTOMPADDING", (0, r), (-1, r), 6))]
+    f += [table(rows, [15 * mm, 40 * mm, 52 * mm, 67 * mm], mono_cols=(2,), extra=extra), Spacer(1, 4 * mm),
           P("Sending sources seen in DMARC reports", "h2")]
     rows = [["Source", "IP addresses", "Authorised"]] + [[s["name"], ", ".join(s["ips"]), "Yes" if s["authorised"] else "No"]
                                                          for s in D["sources"]]
@@ -319,6 +336,11 @@ def make_xlsx():
         ["Days monitored", H["days_monitored"]],
         [f"Real mail passing since day {T['mailchimp_dkim_day']} (%)", H["legitimate_share_passing_after_fixes"]],
         ["Current DMARC policy", "p=quarantine"], ["Recommended next step", "p=reject, after another month of clean reports"],
+        # Notes go last so the percentage rows above keep their positions.
+        ["Note on the share passing", f"Includes the {H['forged_caught']} forged messages, which are meant to fail, and the "
+                                      "days before Zoho Invoice and Mailchimp had their DKIM records."],
+        ["Note on days", D["notes"]["days"]],
+        ["Note on placeholders", D["notes"]["placeholders"]],
     ]
     ws = sheet(wb, "Summary", ["Item", "Value"], summary, [38, 60])
     for r in (11, 14):  # the two percentages

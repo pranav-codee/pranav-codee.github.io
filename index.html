@@ -2,7 +2,7 @@
 <html lang="en-IN">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-YuRQ4nuJ0uF0ixaggZuwo3yVDxI5myY9Vvw+RHwMG8k=' https://gc.zgo.at; style-src 'self'; font-src 'self'; img-src 'self'; connect-src https://dns.google https://cloudflare-dns.com https://pranavnair.goatcounter.com/count; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-YuRQ4nuJ0uF0ixaggZuwo3yVDxI5myY9Vvw+RHwMG8k=' https://gc.zgo.at; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self' https://dns.google https://cloudflare-dns.com https://pranavnair.goatcounter.com/count; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <script>try{var t=localStorage.getItem("theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}</script>
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -26,7 +26,7 @@
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
 <link rel="alternate" type="application/atom+xml" title="Writing by Pranav H Nair" href="writing/feed.xml">
-<link rel="preload" href="assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/archivo-latin-400-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/site.css">
 <script src="assets/site.js" defer></script>
 <script data-goatcounter="https://pranavnair.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
@@ -55,7 +55,7 @@
 
 <section class="sec">
   <h2 class="lead">Work</h2>
-  <ul class="rows"><li class="row"><div class="row-head"><h3 class="row-title"><a href="projects/epic.html">EPIC, IT ticketing for EPL Limited</a></h3></div><p>EPL&#x27;s staff raise IT requests in the browser or Microsoft Teams. I designed, built and deployed it alone during my internship, then reviewed it the way an attacker would and hardened it.</p><div class="row-foot"><span class="mono">FastAPI, React, SQL Server, Entra ID</span><span class="row-links"><a href="projects/epic.html">case study</a></span></div></li><li class="row"><div class="row-head"><h3 class="row-title"><a href="projects/toydb.html">Buffer management and indexing for toyDB</a></h3></div><p>A buffer manager, slotted pages and B+ tree bulk loading for a teaching database. The bulk loader builds the index with 73 page writes instead of 16,168.</p><div class="row-foot"><span class="mono">C</span><span class="row-links"><a href="projects/toydb.html">case study</a> <a href="https://github.com/pranav-codee/toydb-storage-engine">source</a></span></div></li><li class="row"><div class="row-head"><h3 class="row-title"><a href="projects/mod-u-go.html">MOD-U-GO, an online exam platform</a></h3></div><p>Proctored exams in the browser, built by a team of four. I wrote classrooms, the grading flow, exam auto-locking and the access rules on student data.</p><div class="row-foot"><span class="mono">Node.js, React, MongoDB, Redis</span><span class="row-links"><a href="projects/mod-u-go.html">case study</a> <a href="https://github.com/pranav-codee/mod-u-go">source</a></span></div></li></ul>
+  <ul class="rows"><li class="row"><div class="row-head"><h3 class="row-title"><a href="projects/epic.html">EPIC, IT ticketing for EPL Limited</a></h3></div><p>EPL&#x27;s staff raise IT requests in the browser or Microsoft Teams. I designed, built and deployed it alone during my internship, then reviewed it the way an attacker would and hardened it.</p><div class="row-foot"><span class="mono">FastAPI, React, SQL Server, Entra ID</span><span class="row-links"><a href="projects/epic.html">case study</a></span></div></li><li class="row"><div class="row-head"><h3 class="row-title"><a href="projects/toydb.html">Buffer management and indexing for toyDB</a></h3></div><p>A buffer manager, slotted pages and B+ tree bulk loading for a teaching database. The bulk loader builds the index in 73 page writes, where inserting key by key makes 18,030 page updates.</p><div class="row-foot"><span class="mono">C</span><span class="row-links"><a href="projects/toydb.html">case study</a> <a href="https://github.com/pranav-codee/toydb-storage-engine">source</a></span></div></li><li class="row"><div class="row-head"><h3 class="row-title"><a href="projects/mod-u-go.html">MOD-U-GO, an online exam platform</a></h3></div><p>Proctored exams in the browser, built by a team of four. I wrote classrooms, the grading flow, exam auto-locking and the access rules on student data.</p><div class="row-foot"><span class="mono">Node.js, React, MongoDB, Redis</span><span class="row-links"><a href="projects/mod-u-go.html">case study</a> <a href="https://github.com/pranav-codee/mod-u-go">source</a></span></div></li></ul>
   <p class="more"><a href="projects.html">all 7 projects</a></p>
 </section>
 

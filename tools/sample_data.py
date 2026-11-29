@@ -57,7 +57,7 @@ SOURCES = [
     {"id": "mailchimp", "name": "Mailchimp", "role": "Weekly newsletter", "ips": ["198.51.100.140", "198.51.100.141"],
      "authorised": True, "verdict": f"Yours. Passing since its DKIM records went live on day {MAILCHIMP_DKIM_DAY}."},
     {"id": "unknown", "name": "Unknown sender", "role": "Forged mail claiming to be from the business", "ips": ["203.0.113.7", "203.0.113.91"],
-     "authorised": False, "verdict": f"Not yours. Every message failed. Sent to spam from day {ENFORCE_DAY}."},
+     "authorised": False, "verdict": f"Not yours. Every message failed. From day {ENFORCE_DAY}, providers were asked to send it to spam."},
 ]
 
 
@@ -132,6 +132,10 @@ def main():
             "report_date": de, "enforcement_day": ENFORCE_DAY, "zoho_dkim_day": ZOHO_DKIM_DAY,
             "mailchimp_dkim_day": MAILCHIMP_DKIM_DAY, "newsletter_days": list(NEWSLETTER_DAYS),
         },
+        "notes": {
+            "days": f"Days are counted from the setup call: day 1 is {long_date(DAY1)}.",
+            "placeholders": "Values in angle brackets are placeholders for values that are unique to each account, such as DKIM keys. A real report shows the exact values.",
+        },
         "headline": {
             "messages_seen": total, "share_passing": pct(ok, total), "forged_caught": forged, "days_monitored": DAYS,
             "legitimate_messages": legit, "legitimate_share_passing_after_fixes": pct(ok_after, legit_after),
@@ -141,7 +145,7 @@ def main():
         "records_before": [
             {"type": "TXT", "host": "@", "value": GOOGLE_SPF, "state": "Correct on its own"},
             {"type": "TXT", "host": "@", "value": STRAY_SPF, "state": "Stray second SPF record, left by the old web host"},
-            {"type": "TXT", "host": GOOGLE_DKIM_HOST, "value": "(none)", "state": "Missing: DKIM never switched on"},
+            {"type": "TXT", "host": GOOGLE_DKIM_HOST, "value": "(none)", "state": "Missing: DKIM off"},
             {"type": "TXT", "host": "_dmarc", "value": "(none)", "state": "Missing"},
         ],
         "records_after": [
@@ -153,10 +157,10 @@ def main():
             {"type": "TXT", "host": "_dmarc", "value": dmarc_q, "state": f"Enforcing since day {ENFORCE_DAY}"},
         ],
         "dmarc_steps": [
-            {"day": 1, "date": d1, "value": dmarc_none, "meaning": "Monitor only. Reports arrive daily; nothing is blocked."},
-            {"day": ENFORCE_DAY, "date": de, "value": dmarc_q, "meaning": "Mail that fails is sent to spam."},
+            {"day": 1, "date": d1, "value": dmarc_none, "meaning": "Monitoring only. Reports arrive daily and nothing is blocked."},
+            {"day": ENFORCE_DAY, "date": de, "value": dmarc_q, "meaning": "Mail providers are asked to send mail that fails to spam."},
             {"day": None, "date": None, "value": f"v=DMARC1; p=reject; rua={RUA}",
-             "meaning": "Recommended next step, after a further month of clean reports: mail that fails is refused."},
+             "meaning": "Recommended after a further month of clean reports. Mail providers are asked to refuse mail that fails."},
         ],
         "dns_changes": [
             {"record": "SPF", "type": "TXT", "host": "@", "old": GOOGLE_SPF + "\n" + STRAY_SPF, "new": GOOGLE_SPF, "date": d1,
@@ -164,7 +168,7 @@ def main():
              "undo": "Add the stray record back as a second TXT record on @ (not advised)."},
             {"record": "DKIM, Google Workspace", "type": "TXT", "host": GOOGLE_DKIM_HOST, "old": "(none)", "new": GOOGLE_DKIM_VALUE, "date": d1,
              "reason": "Signs every message sent from staff mailboxes, so providers can confirm it came from the business.",
-             "undo": "Stop authentication in the Google Admin console, then delete the record."},
+             "undo": "Turn off DKIM signing in the Google Admin console, then delete the record."},
             {"record": "DKIM, Zoho Invoice", "type": "TXT", "host": ZOHO_DKIM_HOST, "old": "(none)", "new": ZOHO_DKIM_VALUE, "date": dz,
              "reason": "Lets Zoho Invoice sign invoices with the business's domain.",
              "undo": "Delete the record. Zoho Invoice then sends from its own address instead."},
@@ -178,14 +182,14 @@ def main():
              "reason": "Starts daily reports on who sends mail as the domain, without blocking anything.",
              "undo": "Delete the record."},
             {"record": "DMARC policy", "type": "TXT", "host": "_dmarc", "old": dmarc_none, "new": dmarc_q, "date": de,
-             "reason": "Three weeks of reports showed every real sender passing, so failing mail now goes to spam.",
+             "reason": "Three weeks of reports showed every real sender passing, so providers are now asked to send failing mail to spam.",
              "undo": "Change p=quarantine back to p=none."},
         ],
         "checks": [
             {"check": "SPF", "before": "Fail", "before_note": "Two SPF records, so SPF failed for every message",
-             "after": "Pass", "after_note": "One record, within the 10-lookup limit"},
+             "after": "Pass", "after_note": "One record, well within SPF's limit of 10 DNS lookups"},
             {"check": "DKIM, Google Workspace", "before": "Fail", "before_note": "Not switched on",
-             "after": "Pass", "after_note": "Signing with selector google"},
+             "after": "Pass", "after_note": "Signing with the default selector, google"},
             {"check": "DKIM, Zoho Invoice", "before": "Fail", "before_note": "Not set up",
              "after": "Pass", "after_note": f"Verified on day {ZOHO_DKIM_DAY}"},
             {"check": "DKIM, Mailchimp", "before": "Fail", "before_note": "Not set up",
@@ -204,20 +208,20 @@ def main():
             {"id": 3, "severity": "Medium", "finding": "DKIM never switched on in Google Workspace",
              "impact": "Staff email carried no signature for the domain, so it relied on SPF alone, which was failing.",
              "status": "Fixed on day 1"},
-            {"id": 4, "severity": "Medium", "finding": "Zoho Invoice sending as the domain without authorisation",
+            {"id": 4, "severity": "Medium", "finding": "Zoho Invoice sending as the domain without a DKIM record",
              "impact": "Invoices failed authentication and were more likely to land in spam.",
              "status": f"Fixed on day {ZOHO_DKIM_DAY}"},
-            {"id": 5, "severity": "Medium", "finding": "Mailchimp sending as the domain without authorisation",
+            {"id": 5, "severity": "Medium", "finding": "Mailchimp sending as the domain without DKIM records",
              "impact": "The newsletter failed authentication and was more likely to land in spam.",
              "status": f"Fixed on day {MAILCHIMP_DKIM_DAY}"},
             {"id": 6, "severity": "Low", "finding": "An unused entry for the old web host",
              "impact": "It allowed a server the business no longer uses to send as the domain.", "status": "Removed on day 1"},
         ],
         "owner_tasks": [
-            "Tell me before you start using any new tool that sends email as your domain, such as a booking system, an online store or a new invoicing service. It needs its own DKIM record, or its mail will go to spam.",
+            "Tell me before you start using any new tool that sends email as your domain, such as a booking system, an online store or a new invoicing service. It needs its own DKIM record, or its mail is more likely to land in spam.",
             "Do not delete the SPF, DKIM or DMARC records. If your web host or DNS provider changes, copy them across before switching.",
             "If you change email provider, tell me first, so the records can be updated on the same day.",
-            "Keep the dmarc-reports mailbox. The reports are how forged mail and missing senders get spotted.",
+            f"Keep the dmarc-reports@{DOMAIN} mailbox. The daily reports arrive there, and they are how forged mail and missing senders get spotted.",
             "If a customer says your mail went to spam, forward me the message with its headers.",
         ],
         "glossary": [
@@ -227,10 +231,13 @@ def main():
             ("DMARC", "Your instruction to mail providers about mail that fails SPF and DKIM, plus a request for daily reports."),
             ("Alignment", "DMARC passes only when the domain that passed SPF or DKIM matches the domain in the From line."),
             ("p=none", "DMARC in monitoring mode. Nothing is blocked; reports are collected."),
-            ("p=quarantine", "Mail that fails DMARC is sent to spam."),
-            ("p=reject", "Mail that fails DMARC is refused outright."),
+            ("p=quarantine", "Mail providers are asked to treat mail that fails DMARC as suspicious, for example by putting it in the spam folder."),
+            ("p=reject", "Mail providers are asked to refuse mail that fails DMARC."),
             ("Aggregate report", "A daily summary from a mail provider: which servers sent mail as your domain, how many messages, and whether they passed."),
             ("Selector", "The name under which a DKIM key is published, such as google in google._domainkey."),
+            ("SPF lookup limit", "An SPF record may use at most 10 terms that need a DNS lookup, such as include, a and mx (RFC 7208, section 4.6.4). A record that needs more fails with an error."),
+            ("Forged mail", "Email that puts your address in the From line without your permission. Sending it needs no access to your accounts, because anyone can type any From address. This is the problem DMARC was made for."),
+            ("Placeholder", "In this sample, a value in angle brackets, such as <placeholder: value shown in Zoho Invoice>, stands in for a value that is unique to each account. A real report shows the exact value."),
         ],
     }
     data["glossary"] = [{"term": t, "meaning": m} for t, m in data["glossary"]]

@@ -1,8 +1,16 @@
-/* Self-hosted so a font CDN outage can't block rendering. OFL licences in assets/fonts/LICENSE-fonts.txt. */
-@font-face{font-family:"Archivo";font-style:normal;font-weight:100 900;font-stretch:62% 125%;font-display:swap;src:url(fonts/archivo-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-@font-face{font-family:"Archivo";font-style:normal;font-weight:100 900;font-stretch:62% 125%;font-display:swap;src:url(fonts/archivo-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+/* Self-hosted so a font CDN outage can't block rendering. OFL licences in assets/fonts/LICENSE-fonts.txt.
+   The Archivo files are cut to weights 400 to 700 and widths 100% to 110% by tools/optimise_fonts.py. */
+@font-face{font-family:"Archivo";font-style:normal;font-weight:400 700;font-stretch:100% 110%;font-display:swap;src:url(fonts/archivo-latin-400-700.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Archivo";font-style:normal;font-weight:400 700;font-stretch:100% 110%;font-display:swap;src:url(fonts/archivo-latin-ext-400-700.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20B8,U+20BA-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+/* The rupee sign alone, about 1 KB, so a price doesn't pull in the whole latin-ext file. tools/optimise_fonts.py makes it. */
+@font-face{font-family:"Archivo";font-style:normal;font-weight:400 700;font-stretch:100% 110%;font-display:swap;src:url(fonts/archivo-rupee.woff2) format("woff2");unicode-range:U+20B9}
 @font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/plex-mono-400.woff2) format("woff2")}
 @font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:500;font-display:swap;src:url(fonts/plex-mono-500.woff2) format("woff2")}
+/* Fallbacks with the same metrics as the web fonts, so text doesn't rewrap or jump when they arrive.
+   Plex Mono glyphs are 0.6 em wide, like Courier New, Liberation Mono, Cousine, Menlo and DejaVu Sans Mono;
+   Archivo at weight 400 is 0.3% wider than Arial and its metric clones. Vertical metrics are Plex Mono's and Archivo's own. */
+@font-face{font-family:"Plex Mono fallback";src:local("Courier New"),local("CourierNewPSMT"),local("Liberation Mono"),local("Cousine"),local("Menlo-Regular"),local("DejaVu Sans Mono"),local("Droid Sans Mono");ascent-override:102.5%;descent-override:27.5%;line-gap-override:0%}
+@font-face{font-family:"Archivo fallback";src:local("Arial"),local("ArialMT"),local("Helvetica"),local("Liberation Sans"),local("Arimo");size-adjust:100.3%;ascent-override:87.5%;descent-override:20.9%;line-gap-override:0%}
 
 /* ---------- theme tokens ----------
    Light is the default. Dark applies when the visitor's system asks for it,
@@ -48,13 +56,13 @@
 [hidden]{display:none!important}
 .offscreen{position:fixed;left:-9999px;top:0;opacity:0}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--fg);font-family:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:1.0625rem;line-height:1.7;-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:"Archivo","Archivo fallback",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:1.0625rem;line-height:1.7;-webkit-font-smoothing:antialiased}
 h1,h2,h3{margin:0;font-weight:600;line-height:1.2;letter-spacing:-.01em}
 p{margin:0 0 1rem}
 a{color:inherit;text-decoration:underline;text-decoration-color:var(--rule);text-decoration-thickness:1px;text-underline-offset:.3em}
 a:hover{text-decoration-color:currentColor}
 :focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:2px}
-.mono{font-family:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;font-size:.8rem;letter-spacing:0;color:var(--faint)}
+.mono{font-family:"IBM Plex Mono","Plex Mono fallback",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;font-size:.8rem;letter-spacing:0;color:var(--faint)}
 .soft{color:var(--muted)}
 .skip{position:absolute;left:-9999px;top:0;background:var(--fg);color:var(--bg);padding:.6rem 1rem;z-index:20}
 .skip:focus{left:1rem;top:1rem}
@@ -72,7 +80,7 @@ a:hover{text-decoration-color:currentColor}
 .nav a:hover{color:var(--fg)}
 .nav a[aria-current="page"]{color:var(--fg);border-bottom-color:var(--fg)}
 .tools{margin-left:auto;display:flex;align-items:center;gap:.6rem}
-.kbd{font:500 .74rem/1 "IBM Plex Mono",ui-monospace,monospace;color:var(--muted);background:transparent;border:1px solid var(--rule);border-radius:5px;padding:.38rem .5rem;cursor:pointer}
+.kbd{font:500 .74rem/1 "IBM Plex Mono","Plex Mono fallback",ui-monospace,monospace;color:var(--muted);background:transparent;border:1px solid var(--rule);border-radius:5px;padding:.38rem .5rem;cursor:pointer}
 .kbd:hover{color:var(--fg);border-color:var(--faint)}
 .icon-btn{display:inline-grid;place-items:center;width:2rem;height:2rem;border:0;background:transparent;color:var(--muted);cursor:pointer;border-radius:6px}
 .icon-btn:hover{color:var(--fg);background:var(--card-2)}
@@ -115,7 +123,7 @@ main.col{padding-top:4.5rem;padding-bottom:2rem}
 
 /* ---------- record (label / value) ---------- */
 .record{display:grid;grid-template-columns:9.5rem minmax(0,1fr);gap:.9rem 1.25rem;margin:1.5rem 0 0}
-.record dt{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.8rem;color:var(--faint);padding-top:.3rem}
+.record dt{font-family:"IBM Plex Mono","Plex Mono fallback",ui-monospace,monospace;font-size:.8rem;color:var(--faint);padding-top:.3rem}
 .record dd{margin:0}
 .record + p{margin-top:1.5rem}
 .plain{margin:0;padding-left:1.15rem}
@@ -137,7 +145,7 @@ main.col{padding-top:4.5rem;padding-bottom:2rem}
 .bar.lru{fill:var(--lru)} .bar.mru{fill:var(--mru)}
 .chart .grid{stroke:var(--rule-soft);stroke-width:1} .chart .base{stroke:var(--fg);stroke-width:1.5}
 .t-ink{fill:var(--fg)} .t-mut{fill:var(--muted)} .t-on{fill:var(--on-solid)} .t-on-mut{fill:var(--on-solid-mut)}
-.diagram text,.chart text{font-family:"Archivo",system-ui,sans-serif}
+.diagram text,.chart text{font-family:"Archivo","Archivo fallback",system-ui,sans-serif}
 .d-box{fill:var(--card);stroke:var(--rule);stroke-width:1.5}
 .d-frame{fill:var(--card);stroke:var(--fg);stroke-width:2}
 .d-cell{fill:var(--card-2);stroke:var(--rule);stroke-width:1}
@@ -146,8 +154,9 @@ main.col{padding-top:4.5rem;padding-bottom:2rem}
 .d-line{stroke:var(--faint);stroke-width:1.5;fill:none}
 .d-arrowhead{fill:var(--faint)}
 .tbl-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.tbl-scroll + .soft{margin-top:.75rem}
 .tbl{width:100%;border-collapse:collapse;font-size:.95rem;min-width:34rem}
-.tbl th{text-align:left;font-family:"IBM Plex Mono",ui-monospace,monospace;font-weight:400;font-size:.78rem;color:var(--faint);padding:.5rem .75rem .5rem 0;border-bottom:1px solid var(--rule)}
+.tbl th{text-align:left;font-family:"IBM Plex Mono","Plex Mono fallback",ui-monospace,monospace;font-weight:400;font-size:.78rem;color:var(--faint);padding:.5rem .75rem .5rem 0;border-bottom:1px solid var(--rule)}
 .tbl td{padding:.7rem .75rem .7rem 0;border-bottom:1px solid var(--rule-soft);vertical-align:top}
 .tbl .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .tbl tr.best td{font-weight:600}
@@ -157,7 +166,7 @@ main.col{padding-top:4.5rem;padding-bottom:2rem}
 .pager a.next{text-align:right;margin-left:auto}
 
 /* ---------- buttons ---------- */
-.btn{display:inline-block;font:600 .95rem/1 "Archivo",system-ui,sans-serif;background:var(--fg);color:var(--bg);border:0;border-radius:6px;padding:.8rem 1.15rem;text-decoration:none;cursor:pointer}
+.btn{display:inline-block;font:600 .95rem/1 "Archivo","Archivo fallback",system-ui,sans-serif;background:var(--fg);color:var(--bg);border:0;border-radius:6px;padding:.8rem 1.15rem;text-decoration:none;cursor:pointer}
 .btn:hover{opacity:.88}
 .btn:disabled{opacity:.6;cursor:progress}
 
@@ -165,7 +174,7 @@ main.col{padding-top:4.5rem;padding-bottom:2rem}
 .checker{background:var(--card);border:1px solid var(--rule-soft);border-radius:10px;padding:1.25rem}
 .checker label{display:block;font-weight:600;margin-bottom:.6rem}
 .field-row{display:flex;gap:.5rem}
-.checker input{flex:1;min-width:0;font:400 1rem/1.2 "IBM Plex Mono",ui-monospace,monospace;color:var(--fg);background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:.75rem .85rem}
+.checker input{flex:1;min-width:0;font:400 1rem/1.2 "IBM Plex Mono","Plex Mono fallback",ui-monospace,monospace;color:var(--fg);background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:.75rem .85rem}
 .checker input::placeholder{color:var(--faint)}
 .checker input:focus{outline:2px solid var(--accent);outline-offset:1px}
 .hint{font-size:.88rem;color:var(--muted);margin:.7rem 0 0}
@@ -176,9 +185,9 @@ main.col{padding-top:4.5rem;padding-bottom:2rem}
 .result .chk{display:grid;grid-template-columns:4.5rem 5.75rem minmax(0,1fr);gap:.75rem;padding:.75rem 0;border-top:1px solid var(--rule-soft)}
 .result .chk p{margin:0}
 .result .what{font-weight:600}
-.st{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.8rem;padding-top:.15rem}
+.st{font-family:"IBM Plex Mono","Plex Mono fallback",ui-monospace,monospace;font-size:.8rem;padding-top:.15rem}
 .st.pass{color:var(--ok)} .st.warn{color:var(--warn)} .st.fail{color:var(--bad)} .st.info,.st.unknown{color:var(--muted)}
-.result .rec{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.8rem;color:var(--muted);background:var(--bg);border-radius:4px;padding:.45rem .6rem;margin-top:.45rem;overflow-wrap:anywhere;white-space:pre-line}
+.result .rec{font-family:"IBM Plex Mono","Plex Mono fallback",ui-monospace,monospace;font-size:.8rem;color:var(--muted);background:var(--bg);border-radius:4px;padding:.45rem .6rem;margin-top:.45rem;overflow-wrap:anywhere;white-space:pre-line}
 .result .next{margin:1rem 0 0;color:var(--muted)}
 
 /* ---------- security page ---------- */
@@ -191,13 +200,13 @@ main.col{padding-top:4.5rem;padding-bottom:2rem}
 .steps{list-style:none;counter-reset:s;margin:0;padding:0}
 .steps li{counter-increment:s;position:relative;padding:.75rem 0 .75rem 2.25rem;border-bottom:1px solid var(--rule-soft);color:var(--muted)}
 .steps li:last-child{border-bottom:0}
-.steps li::before{content:counter(s);position:absolute;left:0;top:.95rem;font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.8rem;color:var(--faint);padding-top:.2rem}
+.steps li::before{content:counter(s);position:absolute;left:0;top:.95rem;font-family:"IBM Plex Mono","Plex Mono fallback",ui-monospace,monospace;font-size:.8rem;color:var(--faint);padding-top:.2rem}
 .steps b{color:var(--fg);font-weight:600}
 .faq details{border-bottom:1px solid var(--rule-soft)}
 .faq details:first-child{border-top:1px solid var(--rule-soft)}
 .faq summary{cursor:pointer;padding:.95rem 2rem .95rem 0;font-weight:600;list-style:none;position:relative}
 .faq summary::-webkit-details-marker{display:none}
-.faq summary::after{content:"+";position:absolute;right:.25rem;top:.85rem;font-family:"IBM Plex Mono",monospace;color:var(--faint)}
+.faq summary::after{content:"+";position:absolute;right:.25rem;top:.85rem;font-family:"IBM Plex Mono","Plex Mono fallback",monospace;color:var(--faint)}
 .faq details[open] summary::after{content:"\2212"}
 .faq details p{color:var(--muted);margin:0 0 1rem}
 
@@ -220,12 +229,12 @@ main.col{padding-top:4.5rem;padding-bottom:2rem}
 .prose li{margin-bottom:.4rem}
 .prose li::marker{color:var(--faint)}
 .prose a{text-decoration-color:var(--faint)}
-.prose code{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.85em;background:var(--card-2);border-radius:4px;padding:.1em .35em;overflow-wrap:anywhere}
+.prose code{font-family:"IBM Plex Mono","Plex Mono fallback",ui-monospace,monospace;font-size:.85em;background:var(--card-2);border-radius:4px;padding:.1em .35em;overflow-wrap:anywhere}
 .prose pre{background:var(--card);border:1px solid var(--rule-soft);border-radius:8px;padding:.9rem 1rem;overflow-x:auto;margin:0 0 1.25rem;line-height:1.5}
 .prose pre code{background:none;padding:0;font-size:.85rem;overflow-wrap:normal}
 .prose .tbl-scroll{margin:0 0 1.25rem}
 .prose table{border-collapse:collapse;font-size:.95rem}
-.prose th{text-align:left;font-family:"IBM Plex Mono",ui-monospace,monospace;font-weight:400;font-size:.78rem;color:var(--faint);padding:.5rem .75rem .5rem 0;border-bottom:1px solid var(--rule)}
+.prose th{text-align:left;font-family:"IBM Plex Mono","Plex Mono fallback",ui-monospace,monospace;font-weight:400;font-size:.78rem;color:var(--faint);padding:.5rem .75rem .5rem 0;border-bottom:1px solid var(--rule)}
 .prose td{padding:.6rem .75rem .6rem 0;border-bottom:1px solid var(--rule-soft);vertical-align:top}
 .prose blockquote{margin:0 0 1rem;padding-left:1rem;border-left:2px solid var(--rule);color:var(--muted)}
 
@@ -233,7 +242,7 @@ main.col{padding-top:4.5rem;padding-bottom:2rem}
 .sample-flag{display:inline-block;margin:0 0 1.5rem;padding:.3rem .6rem;border:1px solid var(--warn);border-radius:5px;color:var(--warn)}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;margin:0 0 1rem;background:var(--rule-soft);border:1px solid var(--rule-soft);border-radius:10px;overflow:hidden}
 .stats div{background:var(--card);padding:1rem 1.1rem;display:flex;flex-direction:column;justify-content:space-between}
-.stats dt{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.78rem;color:var(--faint);line-height:1.35}
+.stats dt{font-family:"IBM Plex Mono","Plex Mono fallback",ui-monospace,monospace;font-size:.78rem;color:var(--faint);line-height:1.35}
 .stats dd{margin:.35rem 0 0;font-size:1.7rem;font-weight:650;font-stretch:108%;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.1}
 .files{list-style:none;margin:0;padding:0}
 .files li{padding:.9rem 0;border-bottom:1px solid var(--rule-soft)}
