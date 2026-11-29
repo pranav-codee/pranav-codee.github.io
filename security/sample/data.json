@@ -1,0 +1,940 @@
+{
+ "label": "Sample for a fictional business",
+ "note": "Every name, number and address in this file is invented. The domain uses the reserved .example top-level domain, and IP addresses come from the documentation ranges.",
+ "generated_by": "tools/sample_data.py",
+ "seed": 2999,
+ "business": "Kumar Spice Traders",
+ "domain": "kumarspices.example",
+ "provider": "Google Workspace",
+ "dns_host": "The domain registrar's DNS",
+ "timeline": {
+  "audit": "2026-10-05",
+  "setup_call": "2026-10-06",
+  "zoho_dkim": "2026-10-08",
+  "mailchimp_dkim": "2026-10-10",
+  "enforcement": "2026-10-26",
+  "report_date": "2026-10-26",
+  "enforcement_day": 21,
+  "zoho_dkim_day": 3,
+  "mailchimp_dkim_day": 5,
+  "newsletter_days": [
+   4,
+   11,
+   18
+  ]
+ },
+ "headline": {
+  "messages_seen": 2174,
+  "share_passing": 85.4,
+  "forged_caught": 61,
+  "days_monitored": 21,
+  "legitimate_messages": 2113,
+  "legitimate_share_passing_after_fixes": 100.0
+ },
+ "sources": [
+  {
+   "id": "google",
+   "name": "Google Workspace",
+   "role": "Staff mailboxes",
+   "ips": [
+    "192.0.2.17",
+    "192.0.2.45"
+   ],
+   "authorised": true,
+   "verdict": "Yours. Passing from day 1.",
+   "messages": 1232,
+   "passed": 1232,
+   "pass_rate": 100.0
+  },
+  {
+   "id": "zoho",
+   "name": "Zoho Invoice",
+   "role": "Invoices and payment reminders",
+   "ips": [
+    "198.51.100.24"
+   ],
+   "authorised": true,
+   "verdict": "Yours. Passing since its DKIM record went live on day 3.",
+   "messages": 170,
+   "passed": 153,
+   "pass_rate": 90.0
+  },
+  {
+   "id": "mailchimp",
+   "name": "Mailchimp",
+   "role": "Weekly newsletter",
+   "ips": [
+    "198.51.100.140",
+    "198.51.100.141"
+   ],
+   "authorised": true,
+   "verdict": "Yours. Passing since its DKIM records went live on day 5.",
+   "messages": 711,
+   "passed": 472,
+   "pass_rate": 66.4
+  },
+  {
+   "id": "unknown",
+   "name": "Unknown sender",
+   "role": "Forged mail claiming to be from the business",
+   "ips": [
+    "203.0.113.7",
+    "203.0.113.91"
+   ],
+   "authorised": false,
+   "verdict": "Not yours. Every message failed. Sent to spam from day 21.",
+   "messages": 61,
+   "passed": 0,
+   "pass_rate": 0.0
+  }
+ ],
+ "days": [
+  {
+   "day": 1,
+   "date": "2026-10-06",
+   "policy": "none",
+   "messages": 87,
+   "pass": 74,
+   "share_pass": 85.1,
+   "sources": {
+    "google": {
+     "messages": 74,
+     "pass": 74
+    },
+    "zoho": {
+     "messages": 9,
+     "pass": 0
+    },
+    "mailchimp": {
+     "messages": 0,
+     "pass": 0
+    },
+    "unknown": {
+     "messages": 4,
+     "pass": 0
+    }
+   }
+  },
+  {
+   "day": 2,
+   "date": "2026-10-07",
+   "policy": "none",
+   "messages": 61,
+   "pass": 53,
+   "share_pass": 86.9,
+   "sources": {
+    "google": {
+     "messages": 53,
+     "pass": 53
+    },
+    "zoho": {
+     "messages": 8,
+     "pass": 0
+    },
+    "mailchimp": {
+     "messages": 0,
+     "pass": 0
+    },
+    "unknown": {
+     "messages": 0,
+     "pass": 0
+    }
+   }
+  },
+  {
+   "day": 3,
+   "date": "2026-10-08",
+   "policy": "none",
+   "messages": 66,
+   "pass": 65,
+   "share_pass": 98.5,
+   "sources": {
+    "google": {
+     "messages": 57,
+     "pass": 57
+    },
+    "zoho": {
+     "messages": 8,
+     "pass": 8
+    },
+    "mailchimp": {
+     "messages": 0,
+     "pass": 0
+    },
+    "unknown": {
+     "messages": 1,
+     "pass": 0
+    }
+   }
+  },
+  {
+   "day": 4,
+   "date": "2026-10-09",
+   "policy": "none",
+   "messages": 326,
+   "pass": 85,
+   "share_pass": 26.1,
+   "sources": {
+    "google": {
+     "messages": 69,
+     "pass": 69
+    },
+    "zoho": {
+     "messages": 16,
+     "pass": 16
+    },
+    "mailchimp": {
+     "messages": 239,
+     "pass": 0
+    },
+    "unknown": {
+     "messages": 2,
+     "pass": 0
+    }
+   }
+  },
+  {
+   "day": 5,
+   "date": "2026-10-10",
+   "policy": "none",
+   "messages": 90,
+   "pass": 85,
+   "share_pass": 94.4,
+   "sources": {
+    "google": {
+     "messages": 73,
+     "pass": 73
+    },
+    "zoho": {
+     "messages": 12,
+     "pass": 12
+    },
+    "mailchimp": {
+     "messages": 0,
+     "pass": 0
+    },
+    "unknown": {
+     "messages": 5,
+     "pass": 0
+    }
+   }
+  },
+  {
+   "day": 6,
+   "date": "2026-10-11",
+   "policy": "none",
+   "messages": 15,
+   "pass": 11,
+   "share_pass": 73.3,
+   "sources": {
+    "google": {
+     "messages": 11,
+     "pass": 11
+    },
+    "zoho": {
+     "messages": 0,
+     "pass": 0
+    },
+    "mailchimp": {
+     "messages": 0,
+     "pass": 0
+    },
+    "unknown": {
+     "messages": 4,
+     "pass": 0
+    }
+   }
+  },
+  {
+   "day": 7,
+   "date": "2026-10-12",
+   "policy": "none",
+   "messages": 76,
+   "pass": 75,
+   "share_pass": 98.7,
+   "sources": {
+    "google": {
+     "messages": 67,
+     "pass": 67
+    },
+    "zoho": {
+     "messages": 8,
+     "pass": 8
+    },
+    "mailchimp": {
+     "messages": 0,
+     "pass": 0
+    },
+    "unknown": {
+     "messages": 1,
+     "pass": 0
+    }
+   }
+  },
+  {
+   "day": 8,
+   "date": "2026-10-13",
+   "policy": "none",
+   "messages": 68,
+   "pass": 67,
+   "share_pass": 98.5,
+   "sources": {
+    "google": {
+     "messages": 54,
+     "pass": 54
+    },
+    "zoho": {
+     "messages": 13,
+     "pass": 13
+    },
+    "mailchimp": {
+     "messages": 0,
+     "pass": 0
+    },
+    "unknown": {
+     "messages": 1,
+     "pass": 0
+    }
+   }
+  },
+  {
+   "day": 9,
+   "date": "2026-10-14",
+   "policy": "none",
+   "messages": 88,
+   "pass": 81,
+   "share_pass": 92.0,
+   "sources": {
+    "google": {
+     "messages": 66,
+     "pass": 66
+    },
+    "zoho": {
+     "messages": 15,
+     "pass": 15
+    },
+    "mailchimp": {
+     "messages": 0,
+     "pass": 0
+    },
+    "unknown": {
+     "messages": 7,
+     "pass": 0
+    }
+   }
+  },
+  {
+   "day": 10,
+   "date": "2026-10-15",
+   "policy": "none",
+   "messages": 91,
+   "pass": 89,
+   "share_pass": 97.8,
+   "sources": {
+    "google": {
+     "messages": 82,
+     "pass": 82
+    },
+    "zoho": {
+     "messages": 7,
+     "pass": 7
+    },
+    "mailchimp": {
+     "messages": 0,
+     "pass": 0
+    },
+    "unknown": {
+     "messages": 2,
+     "pass": 0
+    }
+   }
+  },
+  {
+   "day": 11,
+   "date": "2026-10-16",
+   "policy": "none",
+   "messages": 313,
+   "pass": 313,
+   "share_pass": 100.0,
+   "sources": {
+    "google": {
+     "messages": 67,
+     "pass": 67
+    },
+    "zoho": {
+     "messages": 11,
+     "pass": 11
+    },
+    "mailchimp": {
+     "messages": 235,
+     "pass": 235
+    },
+    "unknown": {
+     "messages": 0,
+     "pass": 0
+    }
+   }
+  },
+  {
+   "day": 12,
+   "date": "2026-10-17",
+   "policy": "none",
+   "messages": 85,
+   "pass": 79,
+   "share_pass": 92.9,
+   "sources": {
+    "google": {
+     "messages": 71,
+     "pass": 71
+    },
+    "zoho": {
+     "messages": 8,
+     "pass": 8
+    },
+    "mailchimp": {
+     "messages": 0,
+     "pass": 0
+    },
+    "unknown": {
+     "messages": 6,
+     "pass": 0
+    }
+   }
+  },
+  {
+   "day": 13,
+   "date": "2026-10-18",
+   "policy": "none",
+   "messages": 18,
+   "pass": 12,
+   "share_pass": 66.7,
+   "sources": {
+    "google": {
+     "messages": 12,
+     "pass": 12
+    },
+    "zoho": {
+     "messages": 0,
+     "pass": 0
+    },
+    "mailchimp": {
+     "messages": 0,
+     "pass": 0
+    },
+    "unknown": {
+     "messages": 6,
+     "pass": 0
+    }
+   }
+  },
+  {
+   "day": 14,
+   "date": "2026-10-19",
+   "policy": "none",
+   "messages": 64,
+   "pass": 63,
+   "share_pass": 98.4,
+   "sources": {
+    "google": {
+     "messages": 57,
+     "pass": 57
+    },
+    "zoho": {
+     "messages": 6,
+     "pass": 6
+    },
+    "mailchimp": {
+     "messages": 0,
+     "pass": 0
+    },
+    "unknown": {
+     "messages": 1,
+     "pass": 0
+    }
+   }
+  },
+  {
+   "day": 15,
+   "date": "2026-10-20",
+   "policy": "none",
+   "messages": 73,
+   "pass": 67,
+   "share_pass": 91.8,
+   "sources": {
+    "google": {
+     "messages": 59,
+     "pass": 59
+    },
+    "zoho": {
+     "messages": 8,
+     "pass": 8
+    },
+    "mailchimp": {
+     "messages": 0,
+     "pass": 0
+    },
+    "unknown": {
+     "messages": 6,
+     "pass": 0
+    }
+   }
+  },
+  {
+   "day": 16,
+   "date": "2026-10-21",
+   "policy": "none",
+   "messages": 76,
+   "pass": 75,
+   "share_pass": 98.7,
+   "sources": {
+    "google": {
+     "messages": 67,
+     "pass": 67
+    },
+    "zoho": {
+     "messages": 8,
+     "pass": 8
+    },
+    "mailchimp": {
+     "messages": 0,
+     "pass": 0
+    },
+    "unknown": {
+     "messages": 1,
+     "pass": 0
+    }
+   }
+  },
+  {
+   "day": 17,
+   "date": "2026-10-22",
+   "policy": "none",
+   "messages": 87,
+   "pass": 86,
+   "share_pass": 98.9,
+   "sources": {
+    "google": {
+     "messages": 78,
+     "pass": 78
+    },
+    "zoho": {
+     "messages": 8,
+     "pass": 8
+    },
+    "mailchimp": {
+     "messages": 0,
+     "pass": 0
+    },
+    "unknown": {
+     "messages": 1,
+     "pass": 0
+    }
+   }
+  },
+  {
+   "day": 18,
+   "date": "2026-10-23",
+   "policy": "none",
+   "messages": 311,
+   "pass": 308,
+   "share_pass": 99.0,
+   "sources": {
+    "google": {
+     "messages": 61,
+     "pass": 61
+    },
+    "zoho": {
+     "messages": 10,
+     "pass": 10
+    },
+    "mailchimp": {
+     "messages": 237,
+     "pass": 237
+    },
+    "unknown": {
+     "messages": 3,
+     "pass": 0
+    }
+   }
+  },
+  {
+   "day": 19,
+   "date": "2026-10-24",
+   "policy": "none",
+   "messages": 74,
+   "pass": 69,
+   "share_pass": 93.2,
+   "sources": {
+    "google": {
+     "messages": 60,
+     "pass": 60
+    },
+    "zoho": {
+     "messages": 9,
+     "pass": 9
+    },
+    "mailchimp": {
+     "messages": 0,
+     "pass": 0
+    },
+    "unknown": {
+     "messages": 5,
+     "pass": 0
+    }
+   }
+  },
+  {
+   "day": 20,
+   "date": "2026-10-25",
+   "policy": "none",
+   "messages": 10,
+   "pass": 10,
+   "share_pass": 100.0,
+   "sources": {
+    "google": {
+     "messages": 10,
+     "pass": 10
+    },
+    "zoho": {
+     "messages": 0,
+     "pass": 0
+    },
+    "mailchimp": {
+     "messages": 0,
+     "pass": 0
+    },
+    "unknown": {
+     "messages": 0,
+     "pass": 0
+    }
+   }
+  },
+  {
+   "day": 21,
+   "date": "2026-10-26",
+   "policy": "quarantine",
+   "messages": 95,
+   "pass": 90,
+   "share_pass": 94.7,
+   "sources": {
+    "google": {
+     "messages": 84,
+     "pass": 84
+    },
+    "zoho": {
+     "messages": 6,
+     "pass": 6
+    },
+    "mailchimp": {
+     "messages": 0,
+     "pass": 0
+    },
+    "unknown": {
+     "messages": 5,
+     "pass": 0
+    }
+   }
+  }
+ ],
+ "records_before": [
+  {
+   "type": "TXT",
+   "host": "@",
+   "value": "v=spf1 include:_spf.google.com ~all",
+   "state": "Correct on its own"
+  },
+  {
+   "type": "TXT",
+   "host": "@",
+   "value": "v=spf1 a mx include:spf.oldhost.example ~all",
+   "state": "Stray second SPF record, left by the old web host"
+  },
+  {
+   "type": "TXT",
+   "host": "google._domainkey",
+   "value": "(none)",
+   "state": "Missing: DKIM never switched on"
+  },
+  {
+   "type": "TXT",
+   "host": "_dmarc",
+   "value": "(none)",
+   "state": "Missing"
+  }
+ ],
+ "records_after": [
+  {
+   "type": "TXT",
+   "host": "@",
+   "value": "v=spf1 include:_spf.google.com ~all",
+   "state": "The only SPF record"
+  },
+  {
+   "type": "TXT",
+   "host": "google._domainkey",
+   "value": "v=DKIM1; k=rsa; p=<placeholder: public key from the Google Admin console>",
+   "state": "Google Workspace DKIM"
+  },
+  {
+   "type": "TXT",
+   "host": "<placeholder: host shown in Zoho Invoice>._domainkey",
+   "value": "<placeholder: value shown in Zoho Invoice>",
+   "state": "Zoho Invoice DKIM"
+  },
+  {
+   "type": "CNAME",
+   "host": "<placeholder: CNAME 1 host shown in Mailchimp>",
+   "value": "<placeholder: CNAME 1 value shown in Mailchimp>",
+   "state": "Mailchimp DKIM"
+  },
+  {
+   "type": "CNAME",
+   "host": "<placeholder: CNAME 2 host shown in Mailchimp>",
+   "value": "<placeholder: CNAME 2 value shown in Mailchimp>",
+   "state": "Mailchimp DKIM"
+  },
+  {
+   "type": "TXT",
+   "host": "_dmarc",
+   "value": "v=DMARC1; p=quarantine; rua=mailto:dmarc-reports@kumarspices.example",
+   "state": "Enforcing since day 21"
+  }
+ ],
+ "dmarc_steps": [
+  {
+   "day": 1,
+   "date": "2026-10-06",
+   "value": "v=DMARC1; p=none; rua=mailto:dmarc-reports@kumarspices.example",
+   "meaning": "Monitor only. Reports arrive daily; nothing is blocked."
+  },
+  {
+   "day": 21,
+   "date": "2026-10-26",
+   "value": "v=DMARC1; p=quarantine; rua=mailto:dmarc-reports@kumarspices.example",
+   "meaning": "Mail that fails is sent to spam."
+  },
+  {
+   "day": null,
+   "date": null,
+   "value": "v=DMARC1; p=reject; rua=mailto:dmarc-reports@kumarspices.example",
+   "meaning": "Recommended next step, after a further month of clean reports: mail that fails is refused."
+  }
+ ],
+ "dns_changes": [
+  {
+   "record": "SPF",
+   "type": "TXT",
+   "host": "@",
+   "old": "v=spf1 include:_spf.google.com ~all\nv=spf1 a mx include:spf.oldhost.example ~all",
+   "new": "v=spf1 include:_spf.google.com ~all",
+   "date": "2026-10-06",
+   "reason": "A domain may publish only one SPF record. With two, SPF failed for every message. The old web host no longer sends mail, so its entry was dropped.",
+   "undo": "Add the stray record back as a second TXT record on @ (not advised)."
+  },
+  {
+   "record": "DKIM, Google Workspace",
+   "type": "TXT",
+   "host": "google._domainkey",
+   "old": "(none)",
+   "new": "v=DKIM1; k=rsa; p=<placeholder: public key from the Google Admin console>",
+   "date": "2026-10-06",
+   "reason": "Signs every message sent from staff mailboxes, so providers can confirm it came from the business.",
+   "undo": "Stop authentication in the Google Admin console, then delete the record."
+  },
+  {
+   "record": "DKIM, Zoho Invoice",
+   "type": "TXT",
+   "host": "<placeholder: host shown in Zoho Invoice>._domainkey",
+   "old": "(none)",
+   "new": "<placeholder: value shown in Zoho Invoice>",
+   "date": "2026-10-08",
+   "reason": "Lets Zoho Invoice sign invoices with the business's domain.",
+   "undo": "Delete the record. Zoho Invoice then sends from its own address instead."
+  },
+  {
+   "record": "DKIM, Mailchimp (1 of 2)",
+   "type": "CNAME",
+   "host": "<placeholder: CNAME 1 host shown in Mailchimp>",
+   "old": "(none)",
+   "new": "<placeholder: CNAME 1 value shown in Mailchimp>",
+   "date": "2026-10-10",
+   "reason": "Lets Mailchimp sign the newsletter with the business's domain.",
+   "undo": "Delete the record and remove the domain's authentication in Mailchimp."
+  },
+  {
+   "record": "DKIM, Mailchimp (2 of 2)",
+   "type": "CNAME",
+   "host": "<placeholder: CNAME 2 host shown in Mailchimp>",
+   "old": "(none)",
+   "new": "<placeholder: CNAME 2 value shown in Mailchimp>",
+   "date": "2026-10-10",
+   "reason": "Second Mailchimp signing key.",
+   "undo": "Delete the record and remove the domain's authentication in Mailchimp."
+  },
+  {
+   "record": "DMARC",
+   "type": "TXT",
+   "host": "_dmarc",
+   "old": "(none)",
+   "new": "v=DMARC1; p=none; rua=mailto:dmarc-reports@kumarspices.example",
+   "date": "2026-10-06",
+   "reason": "Starts daily reports on who sends mail as the domain, without blocking anything.",
+   "undo": "Delete the record."
+  },
+  {
+   "record": "DMARC policy",
+   "type": "TXT",
+   "host": "_dmarc",
+   "old": "v=DMARC1; p=none; rua=mailto:dmarc-reports@kumarspices.example",
+   "new": "v=DMARC1; p=quarantine; rua=mailto:dmarc-reports@kumarspices.example",
+   "date": "2026-10-26",
+   "reason": "Three weeks of reports showed every real sender passing, so failing mail now goes to spam.",
+   "undo": "Change p=quarantine back to p=none."
+  }
+ ],
+ "checks": [
+  {
+   "check": "SPF",
+   "before": "Fail",
+   "before_note": "Two SPF records, so SPF failed for every message",
+   "after": "Pass",
+   "after_note": "One record, within the 10-lookup limit"
+  },
+  {
+   "check": "DKIM, Google Workspace",
+   "before": "Fail",
+   "before_note": "Not switched on",
+   "after": "Pass",
+   "after_note": "Signing with selector google"
+  },
+  {
+   "check": "DKIM, Zoho Invoice",
+   "before": "Fail",
+   "before_note": "Not set up",
+   "after": "Pass",
+   "after_note": "Verified on day 3"
+  },
+  {
+   "check": "DKIM, Mailchimp",
+   "before": "Fail",
+   "before_note": "Not set up",
+   "after": "Pass",
+   "after_note": "Verified on day 5"
+  },
+  {
+   "check": "DMARC record",
+   "before": "Fail",
+   "before_note": "No record",
+   "after": "Pass",
+   "after_note": "p=quarantine, with daily reports"
+  },
+  {
+   "check": "Real senders passing DMARC",
+   "before": "Unknown",
+   "before_note": "No reports without a DMARC record",
+   "after": "Pass",
+   "after_note": "All three services, from day 5"
+  }
+ ],
+ "findings": [
+  {
+   "id": 1,
+   "severity": "High",
+   "finding": "Two SPF records on the domain",
+   "impact": "SPF failed for every message, including real invoices and staff email.",
+   "status": "Fixed on day 1"
+  },
+  {
+   "id": 2,
+   "severity": "High",
+   "finding": "No DMARC record",
+   "impact": "Nothing told providers what to do with forged mail, and nobody could see who was sending as the domain.",
+   "status": "Fixed on day 1, enforcing from day 21"
+  },
+  {
+   "id": 3,
+   "severity": "Medium",
+   "finding": "DKIM never switched on in Google Workspace",
+   "impact": "Staff email carried no signature for the domain, so it relied on SPF alone, which was failing.",
+   "status": "Fixed on day 1"
+  },
+  {
+   "id": 4,
+   "severity": "Medium",
+   "finding": "Zoho Invoice sending as the domain without authorisation",
+   "impact": "Invoices failed authentication and were more likely to land in spam.",
+   "status": "Fixed on day 3"
+  },
+  {
+   "id": 5,
+   "severity": "Medium",
+   "finding": "Mailchimp sending as the domain without authorisation",
+   "impact": "The newsletter failed authentication and was more likely to land in spam.",
+   "status": "Fixed on day 5"
+  },
+  {
+   "id": 6,
+   "severity": "Low",
+   "finding": "An unused entry for the old web host",
+   "impact": "It allowed a server the business no longer uses to send as the domain.",
+   "status": "Removed on day 1"
+  }
+ ],
+ "owner_tasks": [
+  "Tell me before you start using any new tool that sends email as your domain, such as a booking system, an online store or a new invoicing service. It needs its own DKIM record, or its mail will go to spam.",
+  "Do not delete the SPF, DKIM or DMARC records. If your web host or DNS provider changes, copy them across before switching.",
+  "If you change email provider, tell me first, so the records can be updated on the same day.",
+  "Keep the dmarc-reports mailbox. The reports are how forged mail and missing senders get spotted.",
+  "If a customer says your mail went to spam, forward me the message with its headers."
+ ],
+ "glossary": [
+  {
+   "term": "DNS",
+   "meaning": "The internet's public address book. Your domain's records live there, and anyone can read them."
+  },
+  {
+   "term": "SPF",
+   "meaning": "A record listing the servers allowed to send email for your domain."
+  },
+  {
+   "term": "DKIM",
+   "meaning": "A signature added to each message, checked against a public key in your DNS. It shows the message came from you and wasn't changed."
+  },
+  {
+   "term": "DMARC",
+   "meaning": "Your instruction to mail providers about mail that fails SPF and DKIM, plus a request for daily reports."
+  },
+  {
+   "term": "Alignment",
+   "meaning": "DMARC passes only when the domain that passed SPF or DKIM matches the domain in the From line."
+  },
+  {
+   "term": "p=none",
+   "meaning": "DMARC in monitoring mode. Nothing is blocked; reports are collected."
+  },
+  {
+   "term": "p=quarantine",
+   "meaning": "Mail that fails DMARC is sent to spam."
+  },
+  {
+   "term": "p=reject",
+   "meaning": "Mail that fails DMARC is refused outright."
+  },
+  {
+   "term": "Aggregate report",
+   "meaning": "A daily summary from a mail provider: which servers sent mail as your domain, how many messages, and whether they passed."
+  },
+  {
+   "term": "Selector",
+   "meaning": "The name under which a DKIM key is published, such as google in google._domainkey."
+  }
+ ],
+ "long_dates": {
+  "audit": "5 October 2026",
+  "setup_call": "6 October 2026",
+  "zoho_dkim": "8 October 2026",
+  "mailchimp_dkim": "10 October 2026",
+  "enforcement": "26 October 2026",
+  "report_date": "26 October 2026"
+ }
+}

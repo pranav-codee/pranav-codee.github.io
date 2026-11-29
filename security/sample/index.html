@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-YuRQ4nuJ0uF0ixaggZuwo3yVDxI5myY9Vvw+RHwMG8k=' https://gc.zgo.at; style-src 'self'; font-src 'self'; img-src 'self'; connect-src https://dns.google https://cloudflare-dns.com https://pranavnair.goatcounter.com/count; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<script>try{var t=localStorage.getItem("theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}</script>
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Sample email security report | Pranav H Nair</title>
+<meta name="description" content="A complete sample of the email security deliverable, for a fictional business: the report, the records spreadsheet and a DMARC dashboard.">
+<link rel="canonical" href="https://pranav-codee.github.io/security/sample/">
+<meta property="og:url" content="https://pranav-codee.github.io/security/sample/">
+<meta property="og:title" content="Sample email security report | Pranav H Nair">
+<meta property="og:description" content="A complete sample of the email security deliverable, for a fictional business: the report, the records spreadsheet and a DMARC dashboard.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Pranav H Nair">
+<meta property="og:image" content="https://pranav-codee.github.io/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Pranav H Nair. Computer science, IIT Jodhpur. Backend systems and security.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#F7F8FA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0D1017" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+<link rel="manifest" href="../../site.webmanifest">
+<link rel="alternate" type="application/atom+xml" title="Writing by Pranav H Nair" href="../../writing/feed.xml">
+<link rel="preload" href="../../assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/site.js" defer></script>
+<script data-goatcounter="https://pranavnair.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body data-email="pranavnair1256@gmail.com">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="col bar">
+    <a class="brand" href="../../index.html"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="6" class="mark-bg"/><text x="30" y="45" font-family="Arial,sans-serif" font-size="36" font-weight="700" class="mark-fg" text-anchor="middle">P</text><rect x="44" y="46" width="8" height="8" class="mark-dot"/></svg><span>Pranav H Nair</span></a>
+    <nav class="nav" aria-label="Main"><a href="../../projects.html">work</a><a href="../../writing/index.html">writing</a><a href="../../security.html" aria-current="page">email security</a><a href="../../contact.html">contact</a></nav>
+    <div class="tools">
+      <button type="button" class="kbd" id="cmdk-open" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" hidden>Ctrl K</button>
+      <button type="button" class="icon-btn" id="theme" aria-label="Switch theme" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg></button>
+    </div>
+  </div>
+</header>
+<main id="main" class="col">
+
+<p class="sample-flag mono">Sample for a fictional business</p>
+<header class="case-head">
+  <p class="crumb mono"><a href="../../security.html">email security</a> /</p>
+  <h1>Sample report</h1>
+  <p class="sub">What a client receives for the ₹2,999 setup, shown for an invented business, Kumar Spice Traders, on the reserved domain kumarspices.example. Every name, number and address in it is made up.</p>
+</header>
+
+<section class="sec">
+  <h2 class="lead">The business</h2>
+  <dl class="record">
+    <dt>Email</dt><dd>Google Workspace</dd>
+    <dt>DNS</dt><dd>Hosted at the domain registrar</dd>
+    <dt>Also sending</dt><dd>Zoho Invoice for invoices and payment reminders, and Mailchimp for a weekly newsletter</dd>
+    <dt>Found</dt><dd>A correct SPF record plus a stray second one left by an old web host, so SPF failed for every message. DKIM never switched on in Google Workspace. No DMARC record.</dd>
+  </dl>
+</section>
+
+<section class="sec">
+  <h2 class="lead">What happened</h2>
+  <ol class="steps">
+    <li><b>Day 1, 6 October 2026.</b> The two SPF records were merged into one, Google Workspace DKIM was switched on, and DMARC was published at p=none with daily reports.</li>
+    <li><b>Day 3.</b> Zoho Invoice's DKIM record went live, so invoices started passing.</li>
+    <li><b>Day 5.</b> Mailchimp's DKIM records went live. The day 4 newsletter had gone out just before, and most of it failed.</li>
+    <li><b>Day 21, 26 October 2026.</b> Three weeks of reports showed every real sender passing, so DMARC moved to p=quarantine.</li>
+    <li><b>Next.</b> After another month of clean reports, the recommendation is p=reject.</li>
+  </ol>
+</section>
+
+<section class="sec">
+  <h2 class="lead">Results</h2>
+  <dl class="stats"><div><dt>Messages seen</dt><dd>2,174</dd></div><div><dt>Share passing DMARC</dt><dd>85.4%</dd></div><div><dt>Forged messages caught</dt><dd>61</dd></div><div><dt>Days monitored</dt><dd>21</dd></div></dl>
+  <p class="soft">Of the mail the business really sent, 100.0% has passed DMARC since day 5. The failures after that are forged messages.</p>
+</section>
+
+<section class="sec">
+  <h2 class="lead">The files</h2>
+  <ul class="files">
+    <li><a href="report.pdf">Report</a><span class="mono">PDF, 18 KB</span><p>The owner's summary, findings, before and after records, the checks passing, what to do from now on, and a technical appendix.</p></li>
+    <li><a href="records.xlsx">Records</a><span class="mono">Excel, 15 KB</span><p>Every sending service, every DNS change with its old value and how to undo it, the checks, the daily DMARC figures, and a glossary.</p></li>
+    <li><a href="dashboard.html">Dashboard</a><span class="mono">web page</span><p>Three weeks of DMARC reports in one chart and a table.</p></li>
+    <li><a href="data.json">Data</a><span class="mono">JSON, 20 KB</span><p>The figures behind all three, generated by one script so they always match.</p></li>
+  </ul>
+</section>
+
+<section class="sec">
+  <h2 class="lead">For your business</h2>
+  <p>Your report would follow the same layout, with your own records and figures. The first check is free.</p>
+  <p class="cta"><a class="btn" href="mailto:pranavnair1256@gmail.com?subject=Email%20security%20for%20my%20business&amp;body=Domain%3A%0D%0AEmail%20provider%20(Google%20Workspace%2C%20Microsoft%20365%2C%20Zoho%2C%20other%2C%20not%20sure)%3A%0D%0AServices%20that%20send%20email%20for%20us%20(invoicing%2C%20newsletters%2C%20online%20store%2C%20other)%3A%0D%0ABest%20time%20for%20a%20call%3A" data-enquiry>Ask about your domain</a><a href="../../security.html#check">check your domain first</a></p>
+</section>
+
+</main>
+<footer class="col foot">
+  <div class="foot-grid">
+    <div class="foot-id"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="6" class="mark-bg"/><text x="30" y="45" font-family="Arial,sans-serif" font-size="36" font-weight="700" class="mark-fg" text-anchor="middle">P</text><rect x="44" y="46" width="8" height="8" class="mark-dot"/></svg><p><b>Pranav H Nair</b><br>Computer science at IIT Jodhpur. Backend systems and security.</p></div>
+    <nav aria-label="Work and writing"><h2>Work</h2><a href="../../projects.html">All projects</a><a href="../../writing/index.html">Writing</a></nav>
+    <nav aria-label="Email security"><h2>Email security</h2><a href="../../security.html#check">Check a domain</a><a href="../../security/sample/index.html">Sample report</a><a href="../../security.html#price">Pricing</a></nav>
+    <nav aria-label="Elsewhere"><h2>Elsewhere</h2><a href="https://github.com/pranav-codee">GitHub</a><a href="https://www.linkedin.com/in/pranav-nair-657518313">LinkedIn</a><a href="mailto:pranavnair1256@gmail.com">Email</a></nav>
+  </div>
+  <div class="foot-base"><span>© 2026 Pranav H Nair</span><a href="https://github.com/pranav-codee/pranav-codee.github.io">Site source</a></div>
+</footer>
+<dialog class="cmdk" id="cmdk" aria-label="Go to a page or run an action"><input id="cmdk-q" type="text" placeholder="Go to, or type a command" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="cmdk-list" aria-autocomplete="list" aria-label="Search pages and actions"><!-- [html-validate-disable-next prefer-native-element: a listbox of links is the right pattern for a command menu] --><ul id="cmdk-list" role="listbox" aria-label="Results"><li><a href="../../index.html" data-k="start">Home</a></li><li><a href="../../projects.html" data-k="projects">Work</a></li><li><a href="../../projects/epic.html" data-k="ticketing internship epl">EPIC</a></li><li><a href="../../projects/toydb.html" data-k="database b+ tree">toyDB buffer management and indexing</a></li><li><a href="../../projects/mod-u-go.html" data-k="exam proctoring">MOD-U-GO</a></li><li><a href="../../security.html" data-k="spf dkim dmarc pricing">Email security</a></li><li><a href="../../security.html#check" data-k="dns checker">Check a domain</a></li><li><a href="../../security/sample/index.html" data-k="example deliverable pdf excel">Sample report</a></li><li><a href="../../security/sample/dashboard.html" data-k="chart reports">Sample DMARC dashboard</a></li><li><a href="../../writing/index.html" data-k="blog posts articles">Writing</a></li><li><a href="../../writing/why-your-invoices-land-in-spam.html" data-k="post article">Why your invoices land in spam</a></li><li><a href="../../contact.html" data-k="email hire">Contact</a></li><li><a href="https://github.com/pranav-codee" data-k="code source">GitHub</a></li><li><a href="https://www.linkedin.com/in/pranav-nair-657518313" data-k="profile">LinkedIn</a></li><li><button type="button" data-action="theme" data-k="dark light mode">Switch theme</button></li><li><button type="button" data-action="copy-email" data-k="mail address">Copy email address</button></li></ul><p class="cmdk-empty" id="cmdk-empty" hidden>Nothing matches.</p><p class="cmdk-hint mono">Enter to open, Esc to close</p></dialog>
+</body>
+</html>

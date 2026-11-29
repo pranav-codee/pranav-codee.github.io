@@ -188,6 +188,67 @@ test("lookup reports per record, so one bad record doesn't sink the report", asy
   assert.equal(s.DMARC, "unknown");
 });
 
+// ---------------------------------------------------------------- enquiry email
+const parseMailto = (u) => {
+  const m = u.match(/^mailto:([^?]+)\?subject=([^&]*)&body=([^&]*)$/);
+  assert.ok(m, "mailto has the shape mailto:to?subject=..&body=..: " + u);
+  return { to: m[1], subject: decodeURIComponent(m[2]), body: decodeURIComponent(m[3]) };
+};
+const ME = "owner@example.com";
+
+test("enquiryMailto without a domain asks about 'my business'", () => {
+  for (const d of [undefined, null, "", "   "]) {
+    const m = parseMailto(S.enquiryMailto(ME, d));
+    assert.equal(m.to, ME);
+    assert.equal(m.subject, "Email security for my business");
+    assert.deepEqual(m.body.split("\r\n"), [
+      "Domain:",
+      "Email provider (Google Workspace, Microsoft 365, Zoho, other, not sure):",
+      "Services that send email for us (invoicing, newsletters, online store, other):",
+      "Best time for a call:",
+    ]);
+  }
+});
+
+test("enquiryMailto with a domain puts it in the subject and the Domain line", () => {
+  const m = parseMailto(S.enquiryMailto(ME, "kumarspices.example"));
+  assert.equal(m.subject, "Email security for kumarspices.example");
+  assert.equal(m.body.split("\r\n")[0], "Domain: kumarspices.example");
+  assert.equal(m.body.split("\r\n").length, 4);
+});
+
+test("enquiryMailto encodes every character that could break the URL", () => {
+  const nasty = "a&b?c=d#e+f%g h/उदाहरण.भारत";
+  const u = S.enquiryMailto(ME, nasty);
+  const query = u.slice(u.indexOf("?") + 1);
+  assert.equal(query.split("&").length, 2, "only the separator between subject and body is a raw &");
+  assert.ok(!/[#?\s+]/.test(query.replace(/^subject=/, "")), "no raw #, ?, + or spaces");
+  assert.ok(/%0D%0A/.test(u), "line breaks are CRLF, percent-encoded");
+  const m = parseMailto(u);
+  assert.equal(m.subject, "Email security for " + nasty);
+  assert.equal(m.body.split("\r\n")[0], "Domain: " + nasty);
+});
+
+test("enquiryMailto stays under the length cap, dropping the domain if it must", () => {
+  assert.ok(S.enquiryMailto(ME).length < S.MAILTO_MAX);
+  assert.ok(S.enquiryMailto(ME, "a".repeat(63) + ".example").length < S.MAILTO_MAX);
+  const huge = S.enquiryMailto(ME, "ü".repeat(400) + ".example");
+  assert.ok(huge.length < S.MAILTO_MAX);
+  assert.equal(huge, S.enquiryMailto(ME), "falls back to the generic email");
+});
+
+test("the link build.py bakes into the page matches enquiryMailto exactly", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  for (const file of ["security.html", "security/sample/index.html"]) {
+    const html = fs.readFileSync(path.join(__dirname, "..", file), "utf8");
+    const email = html.match(/data-email="([^"]+)"/)[1];
+    const hrefs = [...html.matchAll(/<a class="btn" href="([^"]+)" data-enquiry>/g)].map((m) => m[1].replace(/&amp;/g, "&"));
+    assert.ok(hrefs.length >= 1, file + " has an enquiry button");
+    for (const h of hrefs) assert.equal(h, S.enquiryMailto(email), file);
+  }
+});
+
 // ---------------------------------------------------------------- clock and menu
 test("the clock says how far India is from the visitor", () => {
   assert.equal(S.relToIST(330), "same time as you");

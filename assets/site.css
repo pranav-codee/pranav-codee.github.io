@@ -89,8 +89,7 @@ main.col{padding-top:4.5rem;padding-bottom:2rem}
 .more{margin-top:1.5rem}
 
 /* ---------- intro ---------- */
-.intro .id{display:flex;align-items:center;gap:1.1rem;margin-bottom:2rem}
-.intro .id .mark{width:4.25rem;height:4.25rem}
+.intro .id{margin-bottom:2rem}
 .intro h1{font-size:clamp(1.9rem,5vw,2.4rem);font-weight:650;font-stretch:104%;letter-spacing:-.025em}
 .sub{color:var(--muted);margin:.35rem 0 0}
 .intro > p{font-size:1.125rem}
@@ -202,6 +201,56 @@ main.col{padding-top:4.5rem;padding-bottom:2rem}
 .faq details[open] summary::after{content:"\2212"}
 .faq details p{color:var(--muted);margin:0 0 1rem}
 
+.cta{display:flex;flex-wrap:wrap;align-items:center;gap:.9rem 1.5rem}
+.price .cta a:not(.btn){color:var(--fg);text-decoration-color:var(--faint)}
+
+/* ---------- writing ---------- */
+.posts{list-style:none;margin:0;padding:0}
+.posts li{display:grid;grid-template-columns:7.5rem minmax(0,1fr) auto;gap:.25rem 1.25rem;align-items:baseline;padding:.85rem 0;border-bottom:1px solid var(--rule-soft)}
+.posts li:first-child{padding-top:.25rem}
+.posts li:last-child{border-bottom:0}
+.posts a{font-weight:600;text-decoration:none}
+.posts a:hover{text-decoration:underline;text-decoration-color:var(--faint)}
+.posts p{grid-column:2/-1;color:var(--muted);margin:.15rem 0 0}
+.prose{max-width:40rem}
+.prose h2{font-size:1.3rem;margin:2.75rem 0 .9rem}
+.prose h3{font-size:1.08rem;margin:1.9rem 0 .5rem}
+.prose h2:first-child{margin-top:0}
+.prose ul,.prose ol{margin:0 0 1rem;padding-left:1.25rem}
+.prose li{margin-bottom:.4rem}
+.prose li::marker{color:var(--faint)}
+.prose a{text-decoration-color:var(--faint)}
+.prose code{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.85em;background:var(--card-2);border-radius:4px;padding:.1em .35em;overflow-wrap:anywhere}
+.prose pre{background:var(--card);border:1px solid var(--rule-soft);border-radius:8px;padding:.9rem 1rem;overflow-x:auto;margin:0 0 1.25rem;line-height:1.5}
+.prose pre code{background:none;padding:0;font-size:.85rem;overflow-wrap:normal}
+.prose .tbl-scroll{margin:0 0 1.25rem}
+.prose table{border-collapse:collapse;font-size:.95rem}
+.prose th{text-align:left;font-family:"IBM Plex Mono",ui-monospace,monospace;font-weight:400;font-size:.78rem;color:var(--faint);padding:.5rem .75rem .5rem 0;border-bottom:1px solid var(--rule)}
+.prose td{padding:.6rem .75rem .6rem 0;border-bottom:1px solid var(--rule-soft);vertical-align:top}
+.prose blockquote{margin:0 0 1rem;padding-left:1rem;border-left:2px solid var(--rule);color:var(--muted)}
+
+/* ---------- sample report ---------- */
+.sample-flag{display:inline-block;margin:0 0 1.5rem;padding:.3rem .6rem;border:1px solid var(--warn);border-radius:5px;color:var(--warn)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;margin:0 0 1rem;background:var(--rule-soft);border:1px solid var(--rule-soft);border-radius:10px;overflow:hidden}
+.stats div{background:var(--card);padding:1rem 1.1rem;display:flex;flex-direction:column;justify-content:space-between}
+.stats dt{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.78rem;color:var(--faint);line-height:1.35}
+.stats dd{margin:.35rem 0 0;font-size:1.7rem;font-weight:650;font-stretch:108%;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.1}
+.files{list-style:none;margin:0;padding:0}
+.files li{padding:.9rem 0;border-bottom:1px solid var(--rule-soft)}
+.files li:first-child{padding-top:.25rem}
+.files li:last-child{border-bottom:0}
+.files a{font-weight:600;margin-right:.75rem}
+.files p{color:var(--muted);margin:.25rem 0 0}
+.chart .series{fill:none;stroke:var(--lru);stroke-width:2;stroke-linejoin:round}
+.chart .dot{fill:var(--lru);stroke:var(--card);stroke-width:2}
+.chart .hit{fill:transparent}
+.chart .pt:hover .dot{stroke:var(--fg)}
+.chart .enforce{stroke:var(--fg);stroke-width:1.25;stroke-dasharray:4 4}
+.daily{margin-top:1.25rem}
+.daily summary{cursor:pointer;font-weight:600;color:var(--muted)}
+.daily .tbl-scroll{margin-top:.75rem}
+.daily .tbl{min-width:28rem}
+
 /* ---------- contact ---------- */
 .bigmail{font-size:clamp(1.3rem,4.5vw,1.75rem);font-weight:600;margin:1.75rem 0 .5rem;overflow-wrap:anywhere}
 .copy-line{margin:0}
@@ -247,8 +296,13 @@ main.col{padding-top:4.5rem;padding-bottom:2rem}
   .foot-id{grid-column:1/-1}
   .pager{flex-direction:column}
   .pager a{max-width:none}
+  .posts li{grid-template-columns:minmax(0,1fr) auto}
+  .posts li a{grid-column:1/-1;grid-row:1}
+  .posts p{grid-column:1/-1}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stats dd{font-size:1.4rem}
 }
-@media (max-width:360px){.kbd#cmdk-open{display:none}}
+@media (max-width:360px){.kbd#cmdk-open{display:none} .nav{gap:.75rem} .nav a{font-size:.9rem}}
 
 @media print{
   :root,:root[data-theme="dark"]{--bg:#fff;--fg:#000;--muted:#333;--faint:#555;--card:#fff;--card-2:#f3f3f3;--rule:#bbb;--rule-soft:#ddd}

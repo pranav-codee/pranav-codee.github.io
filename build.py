@@ -3,14 +3,25 @@
 Run `python3 build.py` after changing anything in this file. The output is
 committed, and CI fails if the committed pages differ from a fresh build.
 
-Everything a page shows, including the toyDB chart, is rendered here, so pages
-read correctly without JavaScript. assets/site.js adds the theme switch, the
-Ctrl K menu, the clock and the domain checker.
+Everything a page shows, including the toyDB chart, the writing section and the
+sample dashboard, is rendered here, so pages read correctly without JavaScript.
+assets/site.js adds the theme switch, the Ctrl K menu, the clock and the domain
+checker.
+
+Every text file is written with LF line endings, so a build on Windows matches
+the build in CI byte for byte.
 """
 import base64
 import hashlib
+import json
+import math
+import re
+from datetime import date
 from html import escape
 from pathlib import Path
+from urllib.parse import quote
+
+import markdown
 
 ROOT = Path(__file__).parent
 SITE = "https://pranav-codee.github.io"
@@ -18,6 +29,21 @@ REPO = "https://github.com/pranav-codee/pranav-codee.github.io"
 EMAIL = "pranavnair1256@gmail.com"
 LINKEDIN = "https://www.linkedin.com/in/pranav-nair-657518313"
 GITHUB = "https://github.com/pranav-codee"
+AUTHOR = "Pranav H Nair"
+
+# Optional GoatCounter analytics. None loads nothing and leaves the CSP as it is.
+# Set it to your GoatCounter site code (the "mysite" in mysite.goatcounter.com)
+# to load GoatCounter's script and allow exactly the hosts its CSP guide lists:
+# https://www.goatcounter.com/help/csp
+GOATCOUNTER_CODE = "pranavnair"
+
+
+def write(path, text):
+    """Write a text file with LF line endings on every platform."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
 
 # Applies a saved theme before the first paint, so a dark-theme visitor never
 # sees a flash of the light page. It is the only inline script, and the CSP
@@ -26,10 +52,41 @@ THEME_BOOT = ('try{var t=localStorage.getItem("theme");'
               'if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}')
 THEME_HASH = "sha256-" + base64.b64encode(hashlib.sha256(THEME_BOOT.encode()).digest()).decode()
 
-# Only the DNS-over-HTTPS resolvers are third parties. Fonts are self-hosted, so
-# an outage at a font CDN can't block rendering.
-CSP = (f"default-src 'none'; script-src 'self' '{THEME_HASH}'; style-src 'self'; font-src 'self'; img-src 'self'; "
-       "connect-src https://dns.google https://cloudflare-dns.com; base-uri 'none'; form-action 'none'")
+# Only the DNS-over-HTTPS resolvers are third parties, plus GoatCounter when it
+# is switched on. Fonts are self-hosted, so an outage at a font CDN can't block
+# rendering. manifest-src is needed because default-src is 'none'.
+if GOATCOUNTER_CODE is not None and not re.fullmatch(r"[a-z0-9-]+", GOATCOUNTER_CODE):
+    raise SystemExit("GOATCOUNTER_CODE must be the site code only, such as mysite")
+_script_src = f"'self' '{THEME_HASH}'"
+_connect_src = "https://dns.google https://cloudflare-dns.com"
+ANALYTICS = ""
+if GOATCOUNTER_CODE:
+    _count = f"https://{GOATCOUNTER_CODE}.goatcounter.com/count"
+    _script_src += " https://gc.zgo.at"
+    _connect_src += " " + _count
+    ANALYTICS = f'\n<script data-goatcounter="{_count}" async src="https://gc.zgo.at/count.js"></script>'
+CSP = (f"default-src 'none'; script-src {_script_src}; style-src 'self'; font-src 'self'; img-src 'self'; "
+       f"connect-src {_connect_src}; manifest-src 'self'; base-uri 'none'; form-action 'none'")
+
+# The pre-filled enquiry email. assets/site.js builds the same link with
+# encodeURIComponent once a domain is known; quote() with these safe characters
+# encodes exactly as encodeURIComponent does, and a unit test checks they agree.
+ENQUIRY_LINES = ["Domain:", "Email provider (Google Workspace, Microsoft 365, Zoho, other, not sure):",
+                 "Services that send email for us (invoicing, newsletters, online store, other):", "Best time for a call:"]
+CRLF = "\r\n"  # line breaks inside a mailto body are CRLF (RFC 6068)
+
+
+def enquiry_mailto(domain=None):
+    subject = f"Email security for {domain}" if domain else "Email security for my business"
+    lines = list(ENQUIRY_LINES)
+    if domain:
+        lines[0] = f"Domain: {domain}"
+    enc = lambda s: quote(s, safe="-_.!~*'()")
+    return f"mailto:{EMAIL}?subject={enc(subject)}&body={enc(CRLF.join(lines))}"
+
+
+ENQUIRY_HREF = escape(enquiry_mailto())
+assert len(enquiry_mailto()) < 1900
 
 MARK = ('<svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="6" class="mark-bg"/>'
         '<text x="30" y="45" font-family="Arial,sans-serif" font-size="36" font-weight="700" class="mark-fg" text-anchor="middle">P</text>'
@@ -40,9 +97,24 @@ FAVICON = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect wi
 SUN_MOON = ('<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/>'
             '<path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg>')
 
-NAV = [("projects.html", "work", "projects"), ("security.html", "email security", "security"), ("contact.html", "contact", "contact")]
+NAV = [("projects.html", "work", "projects"), ("writing/index.html", "writing", "writing"),
+       ("security.html", "email security", "security"), ("contact.html", "contact", "contact")]
 
 PAGES = []  # every indexable page, for the sitemap
+POSTS = []  # filled from content/writing/ before any page is built
+
+
+def public_url(path):
+    """The canonical URL of a built file: a folder's index.html is served at the folder."""
+    return SITE + "/" + (path[: -len("index.html")] if path.endswith("index.html") else path)
+
+
+def long_date(d):
+    return f"{d.day} {d.strftime('%B')} {d.year}"
+
+
+def short_date(d):
+    return f"{d.day} {d.strftime('%b')} {d.year}"
 
 
 def num(x):
@@ -61,8 +133,12 @@ def cmdk(up):
     items = [("Home", "index.html", "start"), ("Work", "projects.html", "projects"), ("EPIC", "projects/epic.html", "ticketing internship epl"),
              ("toyDB buffer management and indexing", "projects/toydb.html", "database b+ tree"),
              ("MOD-U-GO", "projects/mod-u-go.html", "exam proctoring"), ("Email security", "security.html", "spf dkim dmarc pricing"),
-             ("Check a domain", "security.html#check", "dns checker"), ("Contact", "contact.html", "email hire"),
-             ("GitHub", GITHUB, "code source"), ("LinkedIn", LINKEDIN, "profile")]
+             ("Check a domain", "security.html#check", "dns checker"),
+             ("Sample report", "security/sample/index.html", "example deliverable pdf excel"),
+             ("Sample DMARC dashboard", "security/sample/dashboard.html", "chart reports"),
+             ("Writing", "writing/index.html", "blog posts articles")]
+    items += [(p["title"], f"writing/{p['slug']}.html", "post article") for p in POSTS]
+    items += [("Contact", "contact.html", "email hire"), ("GitHub", GITHUB, "code source"), ("LinkedIn", LINKEDIN, "profile")]
     li = "".join(f'<li><a href="{h if h.startswith("http") else up + h}" data-k="{k}">{escape(t)}</a></li>' for t, h, k in items)
     li += ('<li><button type="button" data-action="theme" data-k="dark light mode">Switch theme</button></li>'
            '<li><button type="button" data-action="copy-email" data-k="mail address">Copy email address</button></li>')
@@ -75,17 +151,24 @@ def cmdk(up):
             f'<p class="cmdk-hint mono">Enter to open, Esc to close</p></dialog>')
 
 
-def page(path, key, title, desc, body, not_found=False):
+def page(path, key, title, desc, body, not_found=False, published=None):
+    """published: a date, for a writing post. It makes the page an Open Graph article."""
     # 404.html is served for missing paths at any depth, so it needs root-absolute links.
     up = "/" if not_found else "../" * path.count("/")
-    nav = "".join(f'<a href="{up}{h}"{" aria-current=\"page\"" if k == key else ""}>{l}</a>' for h, l, k in NAV)
-    url = SITE + "/" + ("" if path == "index.html" else path)
+    current = ' aria-current="page"'
+    nav = "".join(f'<a href="{up}{h}"{current if k == key else ""}>{l}</a>' for h, l, k in NAV)
+    url = public_url(path)
     if not_found:
         seo = '<meta name="robots" content="noindex">'
     else:
+        og_type = '<meta property="og:type" content="website">\n'
+        if published:
+            og_type = ('<meta property="og:type" content="article">\n'
+                       f'<meta property="article:published_time" content="{published.isoformat()}">\n'
+                       f'<meta property="article:author" content="{AUTHOR}">\n')
         seo = (f'<link rel="canonical" href="{url}">\n<meta property="og:url" content="{url}">\n'
                f'<meta property="og:title" content="{escape(title)}">\n<meta property="og:description" content="{escape(desc)}">\n'
-               '<meta property="og:type" content="website">\n<meta property="og:site_name" content="Pranav H Nair">\n'
+               f'{og_type}<meta property="og:site_name" content="Pranav H Nair">\n'
                f'<meta property="og:image" content="{SITE}/assets/og.png">\n<meta property="og:image:width" content="1200">\n'
                '<meta property="og:image:height" content="630">\n'
                '<meta property="og:image:alt" content="Pranav H Nair. Computer science, IIT Jodhpur. Backend systems and security.">\n'
@@ -106,9 +189,12 @@ def page(path, key, title, desc, body, not_found=False):
 <meta name="theme-color" content="#F7F8FA" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0D1017" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="{up}assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="{up}assets/apple-touch-icon.png">
+<link rel="manifest" href="{up}site.webmanifest">
+<link rel="alternate" type="application/atom+xml" title="Writing by Pranav H Nair" href="{up}writing/feed.xml">
 <link rel="preload" href="{up}assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{up}assets/site.css">
-<script src="{up}assets/site.js" defer></script>
+<script src="{up}assets/site.js" defer></script>{ANALYTICS}
 </head>
 <body data-email="{EMAIL}">
 <a class="skip" href="#main">Skip to content</a>
@@ -128,8 +214,8 @@ def page(path, key, title, desc, body, not_found=False):
 <footer class="col foot">
   <div class="foot-grid">
     <div class="foot-id">{MARK}<p><b>Pranav H Nair</b><br>Computer science at IIT Jodhpur. Backend systems and security.</p></div>
-    <nav aria-label="Work"><h2>Work</h2><a href="{up}projects.html">All projects</a><a href="{up}projects/epic.html">EPIC</a><a href="{up}projects/toydb.html">toyDB</a><a href="{up}projects/mod-u-go.html">MOD-U-GO</a></nav>
-    <nav aria-label="Email security"><h2>Security</h2><a href="{up}security.html#check">Check a domain</a><a href="{up}security.html#price">Pricing</a><a href="{up}security.html#questions">Questions</a></nav>
+    <nav aria-label="Work and writing"><h2>Work</h2><a href="{up}projects.html">All projects</a><a href="{up}writing/index.html">Writing</a></nav>
+    <nav aria-label="Email security"><h2>Email security</h2><a href="{up}security.html#check">Check a domain</a><a href="{up}security/sample/index.html">Sample report</a><a href="{up}security.html#price">Pricing</a></nav>
     <nav aria-label="Elsewhere"><h2>Elsewhere</h2><a href="{GITHUB}">GitHub</a><a href="{LINKEDIN}">LinkedIn</a><a href="mailto:{EMAIL}">Email</a></nav>
   </div>
   <div class="foot-base"><span>© 2026 Pranav H Nair</span><a href="{REPO}">Site source</a></div>
@@ -138,33 +224,31 @@ def page(path, key, title, desc, body, not_found=False):
 </body>
 </html>
 """
-    out = ROOT / path
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(html, encoding="utf-8")
+    write(ROOT / path, html)
 
 
 # ---------------------------------------------------------------- PROJECT LIST
-# (title, page or None, year, description, stack, links)
+# (title, page or None, description, stack, links). Dates live on the case-study pages.
 PROJECTS = [
-    ("EPIC, IT ticketing for EPL Limited", "projects/epic.html", "2026",
+    ("EPIC, IT ticketing for EPL Limited", "projects/epic.html",
      "EPL's staff raise IT requests in the browser or Microsoft Teams. I designed, built and deployed it alone during my internship, then reviewed it the way an attacker would and hardened it.",
      "FastAPI, React, SQL Server, Entra ID", [("case study", "projects/epic.html")]),
-    ("Buffer management and indexing for toyDB", "projects/toydb.html", "2026",
+    ("Buffer management and indexing for toyDB", "projects/toydb.html",
      "A buffer manager, slotted pages and B+ tree bulk loading for a teaching database. The bulk loader builds the index with 73 page writes instead of 16,168.",
      "C", [("case study", "projects/toydb.html"), ("source", "https://github.com/pranav-codee/toydb-storage-engine")]),
-    ("MOD-U-GO, an online exam platform", "projects/mod-u-go.html", "2026",
+    ("MOD-U-GO, an online exam platform", "projects/mod-u-go.html",
      "Proctored exams in the browser, built by a team of four. I wrote classrooms, the grading flow, exam auto-locking and the access rules on student data.",
      "Node.js, React, MongoDB, Redis", [("case study", "projects/mod-u-go.html"), ("source", "https://github.com/pranav-codee/mod-u-go")]),
-    ("Order book simulator", None, "2025",
+    ("Order book simulator", None,
      "A C++ limit order book with price-time priority, built by a team of four. I wrote the matching engine, fixed a rotation bug that crashed it, and halved run time on a one-million-order workload.",
      "C++", [("source", "https://github.com/Abhinav-Kumar2/orderbook-simulator")]),
-    ("BunkCheck", None, "2026",
+    ("BunkCheck", None,
      "A Flutter app for tracking attendance per course, with warnings before attendance drops below the required level, charts, exam dates and CSV export.",
      "Flutter, Dart", [("source", "https://github.com/pranav-codee/attendance2")]),
-    ("KernelKraft", None, "2026",
+    ("KernelKraft", None,
      "An earliest-deadline-first scheduler for the xv6 kernel, with priority donation through pipes. With Atharv Dhuvad and Ridham Shah.",
      "C, xv6", []),
-    ("Email security scanner", None, "2026",
+    ("Email security scanner", None,
      "A Python tool that reads a business's public DNS records, TLS certificate and homepage, and writes a plain-language summary. The domain checker on this site is a small version of it.",
      "Python", [("try the checker", "security.html#check")]),
 ]
@@ -172,10 +256,10 @@ PROJECTS = [
 
 def rows(items, h="h3"):
     out = []
-    for title, href, year, desc, stack, links in items:
+    for title, href, desc, stack, links in items:
         name = f'<a href="{{up}}{href}">{escape(title)}</a>' if href else escape(title)
         ls = " ".join(f'<a href="{h if h.startswith("http") else "{up}" + h}">{l}</a>' for l, h in links)
-        out.append(f'<li class="row"><div class="row-head"><{h} class="row-title">{name}</{h}><span class="yr mono">{year}</span></div>'
+        out.append(f'<li class="row"><div class="row-head"><{h} class="row-title">{name}</{h}></div>'
                    f'<p>{escape(desc)}</p><div class="row-foot"><span class="mono">{escape(stack)}</span>'
                    f'<span class="row-links">{ls}</span></div></li>')
     return '<ul class="rows">' + "".join(out) + "</ul>"
@@ -213,7 +297,7 @@ def buffer_chart():
 # ---------------------------------------------------------------- HOME
 HOME = f"""
 <section class="intro">
-  <div class="id">{MARK}<div><h1>Pranav H Nair</h1><p class="sub">Computer science at IIT Jodhpur. Backend systems and security.</p></div></div>
+  <div class="id"><h1>Pranav H Nair</h1><p class="sub">Computer science at IIT Jodhpur. Backend systems and security.</p></div>
   <p>I build backend systems and then try to break them. At EPL Limited I designed and built the company's IT ticketing platform on my own, then reviewed it the way an attacker would and hardened it. I've also built buffer management and indexing for toyDB, and I'm doing research on verifiable retrieval at SPriT Lab.</p>
   <p class="soft">I'm open to summer 2027 internships, and to remote part-time work during the semester. Separately, I fix email security for small businesses.</p>
   <p class="status mono"><span class="dot" aria-hidden="true"></span>open to internships<span class="clock" id="clock" hidden>India <b id="clock-time"></b> <span id="clock-rel"></span></span></p>
@@ -227,6 +311,12 @@ HOME = f"""
 </section>
 
 <section class="sec">
+  {lead("Writing")}
+  <!--POSTS-->
+  <p class="more"><a href="{{up}}writing/index.html">all writing</a></p>
+</section>
+
+<section class="sec">
   {lead("Record")}
   <dl class="record">
     <dt>Degree</dt><dd>B.Tech, Computer Science and Engineering, IIT Jodhpur, 2024 to 2028</dd>
@@ -234,14 +324,18 @@ HOME = f"""
     <dt>Research</dt><dd>Undergraduate researcher, SPriT Lab, IIT Jodhpur</dd>
     <dt>Codeforces</dt><dd>Expert, rated 1727</dd>
     <dt>JEE Advanced</dt><dd>All India Rank 2674, 2024</dd>
-    <dt>Stack</dt><dd>Python, C++, C, JavaScript. FastAPI, React, Node.js. SQL Server, MongoDB, Redis. Linux, Nginx, pytest, Locust.</dd>
+    <dt>Languages</dt><dd>Python, C++, C, JavaScript</dd>
+    <dt>Backend</dt><dd>FastAPI, Node.js</dd>
+    <dt>Frontend</dt><dd>React</dd>
+    <dt>Data</dt><dd>SQL Server, MongoDB, Redis</dd>
+    <dt>Testing and ops</dt><dd>Linux, Nginx, pytest, Locust</dd>
   </dl>
 </section>
 
 <section class="sec">
   {lead("Email security")}
   <p>Missing or broken SPF, DKIM and DMARC records send a business's invoices to spam and let anyone send email in its name. I set them up for a flat ₹2,999, and you pay after the checks pass.</p>
-  <p class="links"><a href="{{up}}security.html#check">check your domain</a><a href="{{up}}security.html">how it works</a></p>
+  <p class="links"><a href="{{up}}security.html#check">check your domain</a><a href="{{up}}security.html">how it works</a><a href="{{up}}security/sample/index.html">see a sample report</a></p>
 </section>
 
 <section class="sec">
@@ -377,7 +471,7 @@ TOYDB = case_head("Buffer management and indexing for toyDB", "Three additions t
 <section class="sec">
   <h2 class="lead">Building the index three ways</h2>
   <p>Same 17,813 roll-number keys, same 50-frame pool. Bulk loading packs leaves almost full, so the index is a third smaller and needs a fraction of the writes.</p>
-  <div class="tbl-scroll">
+  <section class="tbl-scroll" tabindex="0" aria-label="Index build results">
     <table class="tbl">
       <thead><tr><th scope="col">Method</th><th scope="col" class="num">Index pages</th><th scope="col" class="num">Leaf fill</th><th scope="col" class="num">Build time</th><th scope="col" class="num">Page writes</th></tr></thead>
       <tbody>
@@ -386,7 +480,7 @@ TOYDB = case_head("Buffer management and indexing for toyDB", "Three additions t
         <tr class="best"><td>Bulk load sorted keys (new)</td><td class="num">72</td><td class="num">98.8%</td><td class="num">6.6 ms</td><td class="num">73</td></tr>
       </tbody>
     </table>
-  </div>
+  </section>
 </section>
 
 <section class="sec">
@@ -438,7 +532,7 @@ SECURITY = f"""
     <p class="hint" id="domain-hint">Lookups go from your browser to public DNS services run by Google and Cloudflare. Nothing is sent to me.</p>
     <div class="result" id="result" hidden></div>
   </form>
-  <noscript><p>The checker runs in your browser and needs JavaScript. Without it, write to <a href="mailto:{EMAIL}">{EMAIL}</a> with your domain and I'll send the same summary.</p></noscript>
+  <noscript><p>The checker runs in your browser and needs JavaScript. Without it, write to <a href="{ENQUIRY_HREF}">{EMAIL}</a> with your domain and I'll send the same summary.</p></noscript>
 </section>
 
 <section class="sec" aria-labelledby="price">
@@ -452,7 +546,7 @@ SECURITY = f"""
       <li>A short before-and-after report</li>
     </ul>
     <p>You pay after the setup call, once SPF and DKIM pass and DMARC is live, by UPI or bank transfer. You get an invoice. Larger setups, with several domains or many sending services, are quoted before we start.</p>
-    <p><a class="btn" href="{{up}}contact.html">Ask about your domain</a></p>
+    <p class="cta"><a class="btn" href="{ENQUIRY_HREF}" data-enquiry>Ask about your domain</a><a href="{{up}}security/sample/index.html">See a sample report</a></p>
   </div>
 </section>
 
@@ -520,25 +614,319 @@ NOT_FOUND = f"""
 <section class="sec first">
   {lead("Page not found", "h1")}
   <p>Nothing lives at this address. It may have moved when the site was reorganised.</p>
-  <p class="links"><a href="{{up}}index.html">home</a><a href="{{up}}projects.html">work</a><a href="{{up}}contact.html">contact</a></p>
+  <p class="links"><a href="{{up}}index.html">home</a><a href="{{up}}projects.html">work</a><a href="{{up}}writing/index.html">writing</a><a href="{{up}}contact.html">contact</a></p>
 </section>
 """
 
-DESC_HOME = "Pranav H Nair studies computer science at IIT Jodhpur and builds backend systems with security in mind. Projects, and email security fixes for small businesses."
+# ---------------------------------------------------------------- WRITING
+# Posts are Markdown files in content/writing/ with a small front matter block:
+#   ---
+#   title: ...
+#   slug: ...
+#   date: YYYY-MM-DD
+#   description: ...
+#   ---
+WORDS_PER_MINUTE = 220
+
+
+def heading_id(value, separator):
+    """Heading ids for linking. A leading number ("1. Two SPF records") is dropped, since ids must start with a letter."""
+    from markdown.extensions.toc import slugify
+    slug = re.sub(r"^[\d-]+", "", slugify(value, separator))
+    return slug or "section"
+
+
+def load_posts():
+    posts = []
+    for f in sorted((ROOT / "content" / "writing").glob("*.md")):
+        raw = f.read_text(encoding="utf-8")
+        m = re.match(r"---\n(.*?)\n---\n(.*)", raw, re.S)
+        if not m:
+            raise SystemExit(f"{f.name}: missing front matter")
+        meta = dict(line.split(": ", 1) for line in m.group(1).splitlines() if line.strip())
+        for k in ("title", "slug", "date", "description"):
+            if not meta.get(k):
+                raise SystemExit(f"{f.name}: front matter needs {k}")
+        if not re.fullmatch(r"[a-z0-9-]+", meta["slug"]):
+            raise SystemExit(f"{f.name}: slug may use only a-z, 0-9 and hyphens")
+        text = m.group(2)
+        md = markdown.Markdown(extensions=["tables", "fenced_code", "sane_lists", "toc"], output_format="html",
+                               extension_configs={"toc": {"slugify": heading_id}})
+        html = md.convert(text)
+        # Wide tables and code scroll sideways on a phone, so keyboard users must be able to focus them.
+        html = re.sub(r"<table>.*?</table>", lambda m: '<section class="tbl-scroll" tabindex="0" aria-label="Table">' + m.group(0) + "</section>", html, flags=re.S)
+        html = html.replace("<pre>", '<pre tabindex="0">')
+        prose = re.sub(r"\]\([^)]*\)", "]", text)  # link targets aren't read aloud
+        words = len(re.findall(r"[A-Za-z0-9][^\s]*", prose))
+        posts.append({"title": meta["title"], "slug": meta["slug"], "date": date.fromisoformat(meta["date"]),
+                      "description": meta["description"], "html": html, "words": words,
+                      "minutes": max(1, math.ceil(words / WORDS_PER_MINUTE))})
+    posts.sort(key=lambda p: (p["date"], p["slug"]), reverse=True)
+    return posts
+
+
+POSTS.extend(load_posts())
+
+
+def post_list(with_desc=False):
+    out = []
+    for p in POSTS:
+        d = f'<p>{escape(p["description"])}</p>' if with_desc else ""
+        out.append(f'<li><time class="mono" datetime="{p["date"].isoformat()}">{short_date(p["date"])}</time>'
+                   f'<a href="{{up}}writing/{p["slug"]}.html">{escape(p["title"])}</a>'
+                   f'<span class="mono">{p["minutes"]} min read</span>{d}</li>')
+    return '<ul class="posts">' + "".join(out) + "</ul>"
+
+
+WRITING_INDEX = f"""
+<section class="sec first">
+  {lead("Writing", "h1")}
+  <p class="soft">Plain-language notes on email security for people who run small businesses.</p>
+  {post_list(with_desc=True)}
+  <p class="more"><a href="{{up}}writing/feed.xml">Atom feed</a></p>
+</section>
+"""
+
+
+def post_page(p):
+    return f"""
+<article itemscope itemtype="https://schema.org/BlogPosting">
+<header class="case-head">
+  <p class="crumb mono"><a href="{{up}}writing/index.html">writing</a> /</p>
+  <h1 itemprop="headline">{escape(p["title"])}</h1>
+  <p class="sub" itemprop="description">{escape(p["description"])}</p>
+  <p class="meta mono"><time datetime="{p["date"].isoformat()}" itemprop="datePublished">{long_date(p["date"])}</time><span>{p["minutes"]} min read</span><span itemprop="author" itemscope itemtype="https://schema.org/Person"><span itemprop="name">{AUTHOR}</span></span></p>
+  <link itemprop="mainEntityOfPage" href="{public_url("writing/" + p["slug"] + ".html")}">
+</header>
+<div class="prose sec" itemprop="articleBody">
+{p["html"]}
+</div>
+</article>
+<nav class="pager" aria-label="More writing"><a href="{{up}}writing/index.html"><span class="mono">back to</span>All writing</a></nav>
+"""
+
+
+def atom_feed():
+    updated = max(p["date"] for p in POSTS).isoformat() + "T00:00:00+05:30"
+    entries = []
+    for p in POSTS:
+        url = public_url(f"writing/{p['slug']}.html")
+        stamp = p["date"].isoformat() + "T00:00:00+05:30"
+        entries.append(f"""  <entry>
+    <title>{escape(p["title"])}</title>
+    <link href="{url}"/>
+    <id>{url}</id>
+    <published>{stamp}</published>
+    <updated>{stamp}</updated>
+    <summary>{escape(p["description"])}</summary>
+    <content type="html" xml:base="{SITE}/writing/">{escape(p["html"])}</content>
+  </entry>
+""")
+    return f"""<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xml:lang="en-IN">
+  <title>Writing by {AUTHOR}</title>
+  <subtitle>Plain-language notes on email security for people who run small businesses.</subtitle>
+  <link href="{SITE}/writing/feed.xml" rel="self"/>
+  <link href="{SITE}/writing/"/>
+  <id>{SITE}/writing/</id>
+  <updated>{updated}</updated>
+  <author><name>{AUTHOR}</name><uri>{SITE}/</uri></author>
+{"".join(entries)}</feed>
+"""
+
+
+# ---------------------------------------------------------------- SAMPLE REPORT
+# Everything on these pages comes from security/sample/data.json, which
+# tools/sample_data.py generates. tools/make_sample.py writes the PDF and the
+# spreadsheet from the same file, and tests/test_sample.py checks they agree.
+SAMPLE_DIR = ROOT / "security" / "sample"
+SAMPLE = json.loads((SAMPLE_DIR / "data.json").read_text(encoding="utf-8"))
+SAMPLE_FLAG = f'<p class="sample-flag mono">{escape(SAMPLE["label"])}</p>'
+
+
+def sample_stats():
+    h = SAMPLE["headline"]
+    items = [("Messages seen", f'{h["messages_seen"]:,}'), ("Share passing DMARC", f'{h["share_passing"]}%'),
+             ("Forged messages caught", f'{h["forged_caught"]:,}'), ("Days monitored", f'{h["days_monitored"]}')]
+    return '<dl class="stats">' + "".join(f"<div><dt>{a}</dt><dd>{b}</dd></div>" for a, b in items) + "</dl>"
+
+
+def file_size(name):
+    f = SAMPLE_DIR / name
+    return f", {math.ceil(f.stat().st_size / 1024)} KB" if f.exists() else ""
+
+
+def sample_chart():
+    days = SAMPLE["days"]
+    x0, x1, y0, yt = 44, 548, 230, 40
+    n = len(days)
+    X = lambda d: x0 + 12 + (d - 1) * (x1 - x0 - 24) / (n - 1)
+    Y = lambda v: y0 - v / 100 * (y0 - yt)
+    out = []
+    for v in (0, 25, 50, 75, 100):
+        out.append(f'<line x1="{x0}" x2="{x1}" y1="{num(Y(v))}" y2="{num(Y(v))}" class="{"grid" if v else "base"}"/>')
+        out.append(f'<text x="{x0 - 8}" y="{num(Y(v) + 4)}" text-anchor="end" font-size="11" class="t-mut">{v}%</text>')
+    for d in (1, 5, 10, 15, n):
+        out.append(f'<text x="{num(X(d))}" y="{y0 + 20}" text-anchor="middle" font-size="11" class="t-mut">day {d}</text>')
+    e = SAMPLE["timeline"]["enforcement_day"]
+    out.append(f'<line x1="{num(X(e))}" x2="{num(X(e))}" y1="{yt - 22}" y2="{y0}" class="enforce"/>')
+    out.append(f'<text x="{num(X(e) - 6)}" y="{yt - 14}" text-anchor="end" font-size="11.5" font-weight="600" class="t-ink">p=quarantine from day {e}</text>')
+    pts = " ".join(f"{num(X(d['day']))},{num(Y(d['share_pass']))}" for d in days)
+    out.append(f'<polyline points="{pts}" class="series"/>')
+    for d in days:
+        forged = d["sources"]["unknown"]["messages"]
+        tip = (f'Day {d["day"]}, {long_date(date.fromisoformat(d["date"]))}: {d["share_pass"]}% passed '
+               f'({d["pass"]} of {d["messages"]} messages, {forged} forged). Policy p={d["policy"]}.')
+        x, y = num(X(d["day"])), num(Y(d["share_pass"]))
+        out.append(f'<g class="pt"><title>{tip}</title><circle cx="{x}" cy="{y}" r="12" class="hit"/><circle cx="{x}" cy="{y}" r="4" class="dot"/></g>')
+    return "\n        ".join(out)
+
+
+def chart_summary():
+    days = SAMPLE["days"]
+    low = min(days, key=lambda d: d["share_pass"])
+    t = SAMPLE["timeline"]
+    return (f"Daily share of mail passing DMARC for {SAMPLE['domain']}, day 1 to day {len(days)}. "
+            f"It was {days[0]['share_pass']}% on day 1 and lowest on day {low['day']} at {low['share_pass']}%, "
+            f"when the newsletter went out before Mailchimp's DKIM records were live. From day {t['mailchimp_dkim_day']} "
+            f"every message the business sent passed, and the only failures were forged messages. "
+            f"Enforcement with p=quarantine started on day {t['enforcement_day']}.")
+
+
+def sample_sources_table():
+    rows_ = "".join(f'<tr><td>{escape(s["name"])}</td><td>{escape(s["role"])}</td><td class="num">{s["messages"]:,}</td>'
+                    f'<td class="num">{s["pass_rate"]}%</td><td>{escape(s["verdict"])}</td></tr>' for s in SAMPLE["sources"])
+    return ('<section class="tbl-scroll" tabindex="0" aria-label="Sending sources">'
+            '<table class="tbl"><thead><tr><th scope="col">Source</th><th scope="col">Sends</th>'
+            '<th scope="col" class="num">Messages</th><th scope="col" class="num">Pass rate</th><th scope="col">Verdict</th></tr></thead>'
+            f"<tbody>{rows_}</tbody></table></section>")
+
+
+def sample_daily_table():
+    rows_ = "".join(f'<tr><td class="num">{d["day"]}</td><td>{short_date(date.fromisoformat(d["date"]))}</td><td>p={d["policy"]}</td>'
+                    f'<td class="num">{d["messages"]}</td><td class="num">{d["pass"]}</td><td class="num">{d["share_pass"]}%</td></tr>'
+                    for d in SAMPLE["days"])
+    return ('<section class="tbl-scroll" tabindex="0" aria-label="Daily figures">'
+            '<table class="tbl"><thead><tr><th scope="col" class="num">Day</th><th scope="col">Date</th>'
+            '<th scope="col">Policy</th><th scope="col" class="num">Messages</th><th scope="col" class="num">Passed</th>'
+            f'<th scope="col" class="num">Share</th></tr></thead><tbody>{rows_}</tbody></table></section>')
+
+
+S_T = SAMPLE["timeline"]
+S_LD = SAMPLE["long_dates"]
+SAMPLE_INDEX = f"""
+{SAMPLE_FLAG}
+<header class="case-head">
+  <p class="crumb mono"><a href="{{up}}security.html">email security</a> /</p>
+  <h1>Sample report</h1>
+  <p class="sub">What a client receives for the ₹2,999 setup, shown for an invented business, {SAMPLE["business"]}, on the reserved domain {SAMPLE["domain"]}. Every name, number and address in it is made up.</p>
+</header>
+
+<section class="sec">
+  {lead("The business")}
+  <dl class="record">
+    <dt>Email</dt><dd>Google Workspace</dd>
+    <dt>DNS</dt><dd>Hosted at the domain registrar</dd>
+    <dt>Also sending</dt><dd>Zoho Invoice for invoices and payment reminders, and Mailchimp for a weekly newsletter</dd>
+    <dt>Found</dt><dd>A correct SPF record plus a stray second one left by an old web host, so SPF failed for every message. DKIM never switched on in Google Workspace. No DMARC record.</dd>
+  </dl>
+</section>
+
+<section class="sec">
+  {lead("What happened")}
+  <ol class="steps">
+    <li><b>Day 1, {S_LD["setup_call"]}.</b> The two SPF records were merged into one, Google Workspace DKIM was switched on, and DMARC was published at p=none with daily reports.</li>
+    <li><b>Day {S_T["zoho_dkim_day"]}.</b> Zoho Invoice's DKIM record went live, so invoices started passing.</li>
+    <li><b>Day {S_T["mailchimp_dkim_day"]}.</b> Mailchimp's DKIM records went live. The day 4 newsletter had gone out just before, and most of it failed.</li>
+    <li><b>Day {S_T["enforcement_day"]}, {S_LD["enforcement"]}.</b> Three weeks of reports showed every real sender passing, so DMARC moved to p=quarantine.</li>
+    <li><b>Next.</b> After another month of clean reports, the recommendation is p=reject.</li>
+  </ol>
+</section>
+
+<section class="sec">
+  {lead("Results")}
+  {sample_stats()}
+  <p class="soft">Of the mail the business really sent, {SAMPLE["headline"]["legitimate_share_passing_after_fixes"]}% has passed DMARC since day {S_T["mailchimp_dkim_day"]}. The failures after that are forged messages.</p>
+</section>
+
+<section class="sec">
+  {lead("The files")}
+  <ul class="files">
+    <li><a href="report.pdf">Report</a><span class="mono">PDF{file_size("report.pdf")}</span><p>The owner's summary, findings, before and after records, the checks passing, what to do from now on, and a technical appendix.</p></li>
+    <li><a href="records.xlsx">Records</a><span class="mono">Excel{file_size("records.xlsx")}</span><p>Every sending service, every DNS change with its old value and how to undo it, the checks, the daily DMARC figures, and a glossary.</p></li>
+    <li><a href="dashboard.html">Dashboard</a><span class="mono">web page</span><p>Three weeks of DMARC reports in one chart and a table.</p></li>
+    <li><a href="data.json">Data</a><span class="mono">JSON{file_size("data.json")}</span><p>The figures behind all three, generated by one script so they always match.</p></li>
+  </ul>
+</section>
+
+<section class="sec">
+  {lead("For your business")}
+  <p>Your report would follow the same layout, with your own records and figures. The first check is free.</p>
+  <p class="cta"><a class="btn" href="{ENQUIRY_HREF}" data-enquiry>Ask about your domain</a><a href="{{up}}security.html#check">check your domain first</a></p>
+</section>
+"""
+
+SAMPLE_DASHBOARD = f"""
+{SAMPLE_FLAG}
+<header class="case-head">
+  <p class="crumb mono"><a href="{{up}}security.html">email security</a> / <a href="{{up}}security/sample/index.html">sample report</a> /</p>
+  <h1>DMARC dashboard</h1>
+  <p class="sub">Three weeks of DMARC reports for {SAMPLE["domain"]}, from the setup call on {S_LD["setup_call"]} to enforcement on {S_LD["enforcement"]}.</p>
+</header>
+
+<section class="sec">
+  {lead("Headline figures")}
+  {sample_stats()}
+</section>
+
+<section class="sec">
+  {lead("Share of mail passing DMARC, by day")}
+  <figure class="fig">
+    <svg class="chart" viewBox="0 0 560 264" role="img" aria-labelledby="dm-t"><title id="dm-t">{chart_summary()}</title>
+        {sample_chart()}
+    </svg>
+    <figcaption>Each point is one day of reports. The deep dip on day 4 is the newsletter, sent just before Mailchimp's DKIM records went live. The dips on days 6 and 13 are Sundays, when little real mail went out, so a few forged messages made up a large share. Hover over a point for that day's figures.</figcaption>
+  </figure>
+  <details class="daily"><summary>Daily figures as a table</summary>{sample_daily_table()}</details>
+</section>
+
+<section class="sec">
+  {lead("Sources")}
+  {sample_sources_table()}
+</section>
+
+<nav class="pager" aria-label="Sample report"><a href="{{up}}security/sample/index.html"><span class="mono">back to</span>Sample report</a><a class="next" href="report.pdf"><span class="mono">read</span>The full report (PDF)</a></nav>
+"""
+
+# ---------------------------------------------------------------- BUILD
+HOME = HOME.replace("<!--POSTS-->", post_list())
+
+DESC_HOME = "Pranav H Nair studies computer science at IIT Jodhpur and builds backend systems with security in mind. Projects, writing, and email security fixes for small businesses."
 page("index.html", "home", "Pranav H Nair, IIT Jodhpur", DESC_HOME, HOME)
 page("projects.html", "projects", "Work | Pranav H Nair", "EPIC at EPL Limited, buffer management and indexing for toyDB, the MOD-U-GO exam platform, research in progress, and smaller projects.", PROJECTS_PAGE)
 page("projects/epic.html", "projects", "EPIC | Pranav H Nair", "EPIC, an IT ticketing platform built for EPL Limited, and the security controls that protect it.", EPIC)
 page("projects/toydb.html", "projects", "toyDB buffer management and indexing | Pranav H Nair", "A buffer manager, slotted pages and B+ tree bulk loading for toyDB, with measured results.", TOYDB)
 page("projects/mod-u-go.html", "projects", "MOD-U-GO | Pranav H Nair", "MOD-U-GO, an online exam platform built by a team of four, and the parts Pranav wrote.", MUG)
+page("writing/index.html", "writing", "Writing | Pranav H Nair", "Plain-language notes on email security for people who run small businesses.", WRITING_INDEX)
+for _p in POSTS:
+    page(f"writing/{_p['slug']}.html", "writing", f"{_p['title']} | Pranav H Nair", _p["description"], post_page(_p), published=_p["date"])
 page("security.html", "security", "Email security | Pranav H Nair", "Check your domain's SPF, DKIM and DMARC for free, and get them fixed for a flat fee of 2,999 rupees.", SECURITY)
+page("security/sample/index.html", "security", "Sample email security report | Pranav H Nair", "A complete sample of the email security deliverable, for a fictional business: the report, the records spreadsheet and a DMARC dashboard.", SAMPLE_INDEX)
+page("security/sample/dashboard.html", "security", "Sample DMARC dashboard | Pranav H Nair", "Three weeks of DMARC reports for a fictional business, from setup to enforcement.", SAMPLE_DASHBOARD)
 page("contact.html", "contact", "Contact | Pranav H Nair", "Contact Pranav H Nair about internships, projects or email security.", CONTACT)
 page("404.html", None, "Page not found | Pranav H Nair", "This page doesn't exist.", NOT_FOUND, not_found=True)
 
-(ROOT / "assets" / "favicon.svg").write_text(FAVICON, encoding="utf-8")
-(ROOT / "sitemap.xml").write_text(
-    '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-    + "".join(f"  <url><loc>{SITE}/{'' if p == 'index.html' else p}</loc></url>\n" for p in PAGES)
-    + "</urlset>\n", encoding="utf-8")
-(ROOT / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n", encoding="utf-8")
-(ROOT / ".nojekyll").write_text("", encoding="utf-8")  # serve files as-is; skip GitHub's Jekyll step
+write(ROOT / "writing" / "feed.xml", atom_feed())
+write(ROOT / "assets" / "favicon.svg", FAVICON)
+write(ROOT / "site.webmanifest", json.dumps({
+    "name": AUTHOR, "short_name": "Pranav", "start_url": "/", "display": "browser",
+    "background_color": "#F7F8FA", "theme_color": "#14213D",
+    "icons": [{"src": "/assets/icon-192.png", "sizes": "192x192", "type": "image/png"},
+              {"src": "/assets/icon-512.png", "sizes": "512x512", "type": "image/png"}]}, indent=2) + "\n")
+write(ROOT / "sitemap.xml",
+      '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+      + "".join(f"  <url><loc>{public_url(p)}</loc></url>\n" for p in PAGES)
+      + "</urlset>\n")
+write(ROOT / "robots.txt", f"User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n")
+write(ROOT / ".nojekyll", "")  # serve files as-is; skip GitHub's Jekyll step
 print(f"built {len(PAGES) + 1} pages")

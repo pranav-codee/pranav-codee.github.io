@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-YuRQ4nuJ0uF0ixaggZuwo3yVDxI5myY9Vvw+RHwMG8k=' https://gc.zgo.at; style-src 'self'; font-src 'self'; img-src 'self'; connect-src https://dns.google https://cloudflare-dns.com https://pranavnair.goatcounter.com/count; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<script>try{var t=localStorage.getItem("theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}</script>
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Why your invoices land in spam | Pranav H Nair</title>
+<meta name="description" content="A plain guide for small business owners to SPF, DKIM and DMARC, the four mistakes that most often send invoices to spam, and how to fix them safely.">
+<link rel="canonical" href="https://pranav-codee.github.io/writing/why-your-invoices-land-in-spam.html">
+<meta property="og:url" content="https://pranav-codee.github.io/writing/why-your-invoices-land-in-spam.html">
+<meta property="og:title" content="Why your invoices land in spam | Pranav H Nair">
+<meta property="og:description" content="A plain guide for small business owners to SPF, DKIM and DMARC, the four mistakes that most often send invoices to spam, and how to fix them safely.">
+<meta property="og:type" content="article">
+<meta property="article:published_time" content="2026-11-29">
+<meta property="article:author" content="Pranav H Nair">
+<meta property="og:site_name" content="Pranav H Nair">
+<meta property="og:image" content="https://pranav-codee.github.io/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Pranav H Nair. Computer science, IIT Jodhpur. Backend systems and security.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#F7F8FA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0D1017" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<link rel="alternate" type="application/atom+xml" title="Writing by Pranav H Nair" href="../writing/feed.xml">
+<link rel="preload" href="../assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/site.js" defer></script>
+<script data-goatcounter="https://pranavnair.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body data-email="pranavnair1256@gmail.com">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="col bar">
+    <a class="brand" href="../index.html"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="6" class="mark-bg"/><text x="30" y="45" font-family="Arial,sans-serif" font-size="36" font-weight="700" class="mark-fg" text-anchor="middle">P</text><rect x="44" y="46" width="8" height="8" class="mark-dot"/></svg><span>Pranav H Nair</span></a>
+    <nav class="nav" aria-label="Main"><a href="../projects.html">work</a><a href="../writing/index.html" aria-current="page">writing</a><a href="../security.html">email security</a><a href="../contact.html">contact</a></nav>
+    <div class="tools">
+      <button type="button" class="kbd" id="cmdk-open" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" hidden>Ctrl K</button>
+      <button type="button" class="icon-btn" id="theme" aria-label="Switch theme" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg></button>
+    </div>
+  </div>
+</header>
+<main id="main" class="col">
+
+<article itemscope itemtype="https://schema.org/BlogPosting">
+<header class="case-head">
+  <p class="crumb mono"><a href="../writing/index.html">writing</a> /</p>
+  <h1 itemprop="headline">Why your invoices land in spam</h1>
+  <p class="sub" itemprop="description">A plain guide for small business owners to SPF, DKIM and DMARC, the four mistakes that most often send invoices to spam, and how to fix them safely.</p>
+  <p class="meta mono"><time datetime="2026-11-29" itemprop="datePublished">29 November 2026</time><span>6 min read</span><span itemprop="author" itemscope itemtype="https://schema.org/Person"><span itemprop="name">Pranav H Nair</span></span></p>
+  <link itemprop="mainEntityOfPage" href="https://pranav-codee.github.io/writing/why-your-invoices-land-in-spam.html">
+</header>
+<div class="prose sec" itemprop="articleBody">
+<p>You send an invoice. The customer says it never arrived. A week later they find it in their spam folder, next to lottery wins and fake courier notices. If this has happened more than once, the wording of your email is rarely the cause. Far more often, it is three settings on your domain that nobody set up, or that were set up once and later broken.</p>
+<p>This post explains what those settings are, the mistakes I see most often in small businesses, and how to fix them without disturbing your email.</p>
+<h2 id="how-a-mail-provider-decides-whom-to-trust">How a mail provider decides whom to trust</h2>
+<p>When Gmail or Outlook receives a message that claims to be from your business, it cannot tell on sight whether that is true. Anyone can type any address into the From line, just as anyone can write any return address on an envelope. So the receiving provider looks up your domain's public records and asks three questions.</p>
+<h3 id="spf-is-the-sender-on-the-guest-list">SPF: is the sender on the guest list?</h3>
+<p>SPF is a list, published by you, of the servers allowed to send email for your domain. Think of the guest list at the gate of a wedding hall. If the server delivering the message is on the list, SPF passes. If it is not, SPF fails.</p>
+<h3 id="dkim-is-the-seal-intact">DKIM: is the seal intact?</h3>
+<p>DKIM adds a digital signature to every message you send. The matching public key sits in your domain's records, and the receiving provider uses it to check the signature. It works like the sealed cover your bank posts a new cheque book in: if the seal is unbroken and carries the bank's mark, you know who sent it and that nobody opened it on the way.</p>
+<h3 id="dmarc-what-should-the-guard-do">DMARC: what should the guard do?</h3>
+<p>DMARC ties the two together. It tells providers what to do with a message that claims to be from you but fails both checks: deliver it anyway, send it to spam, or refuse it. It also asks providers to send you a daily report of who has been sending email in your name, which is how you discover senders you had forgotten about.</p>
+<p>DMARC has one more rule that matters. The domain that passed SPF or DKIM has to match the domain in the From line. A tool that passes SPF for its own domain, while putting your address in the From line, does not count.</p>
+<h2 id="what-the-large-providers-now-expect">What the large providers now expect</h2>
+<p><a href="https://support.google.com/a/answer/81126">Google's email sender guidelines</a> require all senders to personal Gmail accounts to use SPF or DKIM. Bulk senders, meaning those sending more than 5,000 messages a day to Gmail accounts, must use SPF, DKIM and DMARC. These requirements started on 1 February 2024.</p>
+<p><a href="https://techcommunity.microsoft.com/blog/microsoft-defender-for-office-365-blog/strengthening-email-ecosystem-outlook%E2%80%99s-new-requirements-for%C2%A0high%E2%80%90volume-senders/4399730">Microsoft announced</a> that from 5 May 2025, Outlook.com, Hotmail and Live addresses route mail from domains sending over 5,000 messages a day that fail SPF, DKIM and DMARC to the Junk folder, and may later reject it. For DMARC, Microsoft asks for a policy of at least p=none, aligned with SPF or DKIM.</p>
+<p>Most small businesses send far fewer than 5,000 messages a day, so the bulk rules do not apply to them. The rule for all senders does: if you send to Gmail addresses, you are expected to have SPF or DKIM in place. And below the bulk threshold, authentication still affects how your mail is filtered. A message that passes all three checks gives the spam filter one less reason to doubt it.</p>
+<h2 id="four-common-causes">Four common causes</h2>
+<h3 id="a-tool-sends-as-you-without-being-authorised">1. A tool sends as you without being authorised</h3>
+<p>Your invoicing software, your online store and your newsletter service may all send email with your address in the From line. Each one has to be authorised in your domain's records, usually with a DKIM record that the tool gives you in its settings. If nobody added it, every invoice that tool sends fails the checks, even though email from your own mailbox works perfectly. This is the cause I see most often, because the tool appears to work on the first day and the problem only shows up later, in your customers' spam folders.</p>
+<h3 id="two-spf-records-on-one-domain">2. Two SPF records on one domain</h3>
+<p>A domain may have only one SPF record. It is easy to end up with two: an old web host added one years ago, and later someone added another for Google Workspace or Microsoft 365. With two records, neither one counts. SPF fails for every message you send, from every service. The fix is to merge them into a single record.</p>
+<h3 id="dkim-never-switched-on">3. DKIM never switched on</h3>
+<p>Google Workspace and Microsoft 365 both support DKIM signing with your own domain, but someone has to switch it on in the admin console and add a record to your DNS. Many businesses set up their mailboxes, see email flowing, and never take this step. Their mail then rests on SPF alone, and if SPF is also broken, nothing passes.</p>
+<h3 id="no-dmarc-record">4. No DMARC record</h3>
+<p>Without DMARC, providers have no instruction from you about forged mail, and you receive no reports. You cannot see that your invoicing tool is failing, or that someone else is sending email in your name. Adding a DMARC record in monitoring mode is safe, because it blocks nothing.</p>
+<h2 id="what-to-do-about-it">What to do about it</h2>
+<h3 id="check">Check</h3>
+<p>Start by reading your domain's public records. The <a href="../security.html#check">free checker on my site</a> does this in your browser in a few seconds and tells you, in plain language, whether SPF, DKIM and DMARC are in place. It cannot see everything, but it will catch duplicate SPF records, a missing DMARC record and, for Google Workspace and Microsoft 365, DKIM that was never switched on.</p>
+<p>Then make a list of every service that sends email as your business. Ask whoever handles accounts, sales and marketing. Invoices, payment reminders, order confirmations from your online store, the newsletter and appointment reminders all count.</p>
+<h3 id="fix">Fix</h3>
+<p>Merge any duplicate SPF records into one that covers your email provider and any tool that asks to be added. Switch on DKIM in your email provider's admin console, and add the DKIM records that each tool shows in its settings. Then publish a DMARC record with p=none, which asks for reports and changes nothing about delivery.</p>
+<p>Before changing anything, write down each record's old value. Every change is a line of text in your DNS, so any step can be undone in minutes if it causes trouble.</p>
+<h3 id="monitor-then-enforce">Monitor, then enforce</h3>
+<p>Leave DMARC at p=none for two to four weeks and read the reports. They show every service sending in your name and whether it passes. When every real sender passes, move to p=quarantine, which sends failing mail to spam, and later to p=reject, which refuses it. Moving straight to enforcement without watching first is how a business ends up sending its own invoices to spam.</p>
+<h2 id="where-this-leaves-you">Where this leaves you</h2>
+<p>None of this needs new software or a large budget. It is a few lines in your DNS, set up carefully and watched for a few weeks. Once it is done, your invoices have a much better chance of reaching the inbox, and it becomes far harder for someone else to send email that looks like it came from you.</p>
+<p>If you would rather have someone do it with you, I <a href="../security.html">set up SPF, DKIM and DMARC for small businesses</a> for a flat fee. You can see <a href="../security/sample/index.html">a sample of the report you would receive</a> before deciding.</p>
+</div>
+</article>
+<nav class="pager" aria-label="More writing"><a href="../writing/index.html"><span class="mono">back to</span>All writing</a></nav>
+
+</main>
+<footer class="col foot">
+  <div class="foot-grid">
+    <div class="foot-id"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="6" class="mark-bg"/><text x="30" y="45" font-family="Arial,sans-serif" font-size="36" font-weight="700" class="mark-fg" text-anchor="middle">P</text><rect x="44" y="46" width="8" height="8" class="mark-dot"/></svg><p><b>Pranav H Nair</b><br>Computer science at IIT Jodhpur. Backend systems and security.</p></div>
+    <nav aria-label="Work and writing"><h2>Work</h2><a href="../projects.html">All projects</a><a href="../writing/index.html">Writing</a></nav>
+    <nav aria-label="Email security"><h2>Email security</h2><a href="../security.html#check">Check a domain</a><a href="../security/sample/index.html">Sample report</a><a href="../security.html#price">Pricing</a></nav>
+    <nav aria-label="Elsewhere"><h2>Elsewhere</h2><a href="https://github.com/pranav-codee">GitHub</a><a href="https://www.linkedin.com/in/pranav-nair-657518313">LinkedIn</a><a href="mailto:pranavnair1256@gmail.com">Email</a></nav>
+  </div>
+  <div class="foot-base"><span>© 2026 Pranav H Nair</span><a href="https://github.com/pranav-codee/pranav-codee.github.io">Site source</a></div>
+</footer>
+<dialog class="cmdk" id="cmdk" aria-label="Go to a page or run an action"><input id="cmdk-q" type="text" placeholder="Go to, or type a command" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="cmdk-list" aria-autocomplete="list" aria-label="Search pages and actions"><!-- [html-validate-disable-next prefer-native-element: a listbox of links is the right pattern for a command menu] --><ul id="cmdk-list" role="listbox" aria-label="Results"><li><a href="../index.html" data-k="start">Home</a></li><li><a href="../projects.html" data-k="projects">Work</a></li><li><a href="../projects/epic.html" data-k="ticketing internship epl">EPIC</a></li><li><a href="../projects/toydb.html" data-k="database b+ tree">toyDB buffer management and indexing</a></li><li><a href="../projects/mod-u-go.html" data-k="exam proctoring">MOD-U-GO</a></li><li><a href="../security.html" data-k="spf dkim dmarc pricing">Email security</a></li><li><a href="../security.html#check" data-k="dns checker">Check a domain</a></li><li><a href="../security/sample/index.html" data-k="example deliverable pdf excel">Sample report</a></li><li><a href="../security/sample/dashboard.html" data-k="chart reports">Sample DMARC dashboard</a></li><li><a href="../writing/index.html" data-k="blog posts articles">Writing</a></li><li><a href="../writing/why-your-invoices-land-in-spam.html" data-k="post article">Why your invoices land in spam</a></li><li><a href="../contact.html" data-k="email hire">Contact</a></li><li><a href="https://github.com/pranav-codee" data-k="code source">GitHub</a></li><li><a href="https://www.linkedin.com/in/pranav-nair-657518313" data-k="profile">LinkedIn</a></li><li><button type="button" data-action="theme" data-k="dark light mode">Switch theme</button></li><li><button type="button" data-action="copy-email" data-k="mail address">Copy email address</button></li></ul><p class="cmdk-empty" id="cmdk-empty" hidden>Nothing matches.</p><p class="cmdk-hint mono">Enter to open, Esc to close</p></dialog>
+</body>
+</html>

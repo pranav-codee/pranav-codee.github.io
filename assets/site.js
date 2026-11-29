@@ -148,8 +148,26 @@ function analyze(r){
   return out;
 }
 
+/* ------------------------------------------------------------------ enquiry email
+   A mailto link with the subject and a short form already filled in. build.py
+   bakes the generic version into every [data-enquiry] link, so it works without
+   JavaScript; once the checker knows the domain, the links are rewritten with it.
+   build.py's enquiry_mailto() must produce the same string; a test checks that. */
+const ENQUIRY_LINES=["Domain:","Email provider (Google Workspace, Microsoft 365, Zoho, other, not sure):",
+  "Services that send email for us (invoicing, newsletters, online store, other):","Best time for a call:"];
+const MAILTO_MAX=1900; /* stays well inside what mail clients and browsers accept */
+function enquiryMailto(email,domain){
+  const build=d=>{const lines=ENQUIRY_LINES.slice();if(d)lines[0]="Domain: "+d;
+    return"mailto:"+email+"?subject="+encodeURIComponent(d?"Email security for "+d:"Email security for my business")+
+      "&body="+encodeURIComponent(lines.join("\r\n"));};
+  const d=domain==null?"":String(domain).trim();
+  const url=build(d);
+  return url.length<MAILTO_MAX?url:build("");
+}
+function setEnquiryLinks(domain){document.querySelectorAll("a[data-enquiry]").forEach(a=>{a.href=enquiryMailto(EMAIL(),domain);});}
+
 const LBL={pass:"OK",warn:"Weak",fail:"Problem",info:"Info",unknown:"No answer"};
-function mailLink(subject){const a=el("a",null,EMAIL());a.href="mailto:"+EMAIL()+(subject?"?subject="+encodeURIComponent(subject):"");return a;}
+function mailLink(domain){const a=el("a",null,EMAIL());a.href=enquiryMailto(EMAIL(),domain);return a;}
 function show(box,nodes,isErr){
   box.className="result"+(isErr?" err":"");box.replaceChildren(...nodes);box.hidden=false;
   const first=box.firstChild;first.tabIndex=-1;first.focus({preventScroll:false});
@@ -159,7 +177,7 @@ function render(box,d,a){
   a.checks.forEach(c=>{const r=el("div","chk");r.append(el("div","what",c.what),el("div","st "+c.state,LBL[c.state]));
     const b=el("div");b.append(el("p",null,c.text));if(c.rec)b.append(el("div","rec",c.rec));r.append(b);nodes.push(r);});
   const nx=el("p","next");
-  if(a.help)nx.append("Want it fixed? Write to ",mailLink("Email security for "+d)," with your domain and I'll send a free summary.");
+  if(a.help)nx.append("Want it fixed? Write to ",mailLink(d)," and I'll send a free summary. The email opens with your domain filled in.");
   else if(a.unknown)nx.textContent="Run the check again in a minute to fill in the gaps.";
   else nx.textContent="Nothing urgent. When you add a new email tool, add it to SPF and turn on its DKIM signing.";
   nodes.push(nx);show(box,nodes,false);
@@ -194,7 +212,7 @@ function wireChecker(){
       if(my!==seq)return; /* a newer check has started; drop this one */
       if(o.error)show(box,[el("p",null,failMsg(o.error,d))],true);
       else if(o.missing)show(box,[el("p",null,d+" doesn't exist in DNS. Check the spelling.")],true);
-      else render(box,d.includes("xn--")?unicodeName(inp.value)||d:d,o.report);
+      else{const shown=d.includes("xn--")?unicodeName(inp.value)||d:d;render(box,shown,o.report);setEnquiryLinks(shown);}
     }catch(err){if(my===seq)show(box,[el("p",null,failMsg(err,d))],true);}
     finally{if(my===seq){btn.disabled=false;btn.textContent="Check";box.removeAttribute("aria-busy");}}
   });
@@ -297,5 +315,5 @@ if(typeof document!=="undefined"){
   }};
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",run);else run();
 }
-if(typeof module!=="undefined")module.exports={q,lookup,analyze,outcome,normalizeDomain,unicodeName,orgDomain,cleanTxt,provider,failMsg,relToIST,matches,CFG,DnsError};
+if(typeof module!=="undefined")module.exports={enquiryMailto,MAILTO_MAX,q,lookup,analyze,outcome,normalizeDomain,unicodeName,orgDomain,cleanTxt,provider,failMsg,relToIST,matches,CFG,DnsError};
 })();

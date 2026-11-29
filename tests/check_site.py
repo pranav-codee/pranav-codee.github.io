@@ -1,7 +1,8 @@
 """Static checks on the built pages. Run: python3 tests/check_site.py
 
 Every internal link and asset resolves, every #fragment exists, every page
-carries the same security policy, nothing is inline, and the sitemap is complete.
+carries the same security policy and head links, nothing is inline, the sitemap
+is complete, generated files use LF line endings, and the copy has no em dashes.
 """
 import base64
 import hashlib
@@ -87,6 +88,10 @@ for p, pg in parsed.items():
     titles[pg.title] = rel
     if rel != "404.html" and not any(t == "link" and a.get("rel") == "canonical" for t, a in pg.tags):
         errors.append(f"{rel}: no canonical link")
+    links = {(a.get("rel"), a.get("type")) for t, a in pg.tags if t == "link"}
+    for want in [("alternate", "application/atom+xml"), ("manifest", None), ("apple-touch-icon", None)]:
+        if want not in links:
+            errors.append(f"{rel}: no <link rel={want[0]}> in the head")
     for t, a in pg.tags:
         if t == "a" and a.get("target") == "_blank" and "noopener" not in (a.get("rel") or ""):
             errors.append(f"{rel}: target=_blank without rel=noopener")
@@ -123,7 +128,7 @@ if len(csps) != 1:
 sitemap = (ROOT / "sitemap.xml").read_text()
 for p in PAGES:
     rel = p.relative_to(ROOT).as_posix()
-    loc = "https://pranav-codee.github.io/" + ("" if rel == "index.html" else rel)
+    loc = "https://pranav-codee.github.io/" + (rel[: -len("index.html")] if rel.endswith("index.html") else rel)
     if rel != "404.html" and f"<loc>{loc}</loc>" not in sitemap:
         errors.append(f"sitemap.xml is missing {rel}")
 
@@ -131,6 +136,18 @@ css = (ROOT / "assets/site.css").read_text()
 for font in re.findall(r"url\(([^)]+)\)", css):
     if not (ROOT / "assets" / font).exists():
         errors.append(f"site.css: missing font {font}")
+
+# Generated text must have LF line endings, so a build on Windows matches CI.
+generated = PAGES + [ROOT / f for f in ("sitemap.xml", "robots.txt", "site.webmanifest", "writing/feed.xml",
+                                        "assets/favicon.svg", "security/sample/data.json")]
+for f in generated:
+    if f.exists() and b"\r" in f.read_bytes():
+        errors.append(f"{f.relative_to(ROOT).as_posix()}: contains CR characters; write text files with newline=\"\\n\"")
+
+# House style: no em dashes in pages or in the Markdown they come from.
+for f in PAGES + sorted((ROOT / "content").rglob("*.md")):
+    if "\u2014" in f.read_text(encoding="utf-8"):
+        errors.append(f"{f.relative_to(ROOT).as_posix()}: contains an em dash")
 
 if errors:
     print("\n".join(errors))
