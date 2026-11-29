@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Rebuild the pages
+        run: python3 build.py
+
+      - name: Committed pages match a fresh build
+        run: git diff --exit-code || { echo "::error::Run python3 build.py and commit the result."; exit 1; }
+
+      - run: npm ci
+
+      - name: Unit tests, link and policy checks, HTML validation
+        run: npm test
