@@ -95,13 +95,19 @@ main.col{padding-top:4.5rem;padding-bottom:2rem}
 .sec.first{margin-top:0}
 .lead{display:flex;align-items:baseline;gap:1rem;font-size:1.05rem;font-weight:600;margin-bottom:1.5rem}
 .lead::after{content:"";flex:1;border-bottom:2px dotted var(--rule);transform:translateY(-.25em)}
+/* A section heading with a small link on the right, such as the calendar's fallback link: the dotted rule
+   runs up to the link, and on phones the link sits just under the heading. */
+.lead-row{display:flex;align-items:baseline;gap:1rem;margin-bottom:1.5rem}
+.lead-row .lead{flex:1;margin:0}
+.lead-link{font-size:.95rem;text-decoration-color:var(--faint);white-space:nowrap}
+@media (max-width:480px){.lead-row{flex-wrap:wrap;row-gap:.5rem} .lead-row .lead{flex-basis:100%}}
 .links{display:flex;flex-wrap:wrap;gap:.4rem 1.6rem;margin-top:1.25rem}
 .links a{text-decoration-color:var(--faint)}
 .more{margin-top:1.5rem}
 /* Links that stand on their own get a hit area at least 24 px tall (WCAG 2.5.8). Vertical padding on an
    inline box grows what a tap can hit without changing the line height, so nothing moves. clone repeats
    it on every line of a link that wraps. */
-.more a,.crumb a,.bigmail a,.book a,.row-title a,.meta a,.files a{padding:.25rem 0;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.more a,.crumb a,.bigmail a,.book a,.row-title a,.meta a,.files a,.lead-link{padding:.25rem 0;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 
 /* ---------- intro ---------- */
 .intro .id{margin-bottom:2rem}
@@ -134,7 +140,7 @@ main.col{padding-top:4.5rem;padding-bottom:2rem}
 
 /* ---------- record (label / value) ---------- */
 .record{display:grid;grid-template-columns:9.5rem minmax(0,1fr);gap:.9rem 1.25rem;margin:1.5rem 0 0}
-.record dt{font-family:"IBM Plex Mono","Plex Mono fallback",ui-monospace,monospace;font-size:.8rem;color:var(--faint);padding-top:.3rem}
+.record dt{font-family:"IBM Plex Mono","Plex Mono fallback",ui-monospace,monospace;font-size:.8rem;color:var(--muted);padding-top:.3rem}
 .record dd{margin:0}
 .record + p{margin-top:1.5rem}
 .plain{margin:0;padding-left:1.15rem}
@@ -222,7 +228,7 @@ main.col{padding-top:4.5rem;padding-bottom:2rem}
 
 /* ---------- security page ---------- */
 .price{background:var(--card);border:1px solid var(--rule-soft);border-radius:10px;padding:1.5rem}
-.price .amt{font-size:2.4rem;font-weight:700;font-stretch:110%;letter-spacing:-.02em;line-height:1;margin-bottom:1.25rem;display:flex;align-items:baseline;gap:1rem;flex-wrap:wrap}
+.price .amt{color:var(--fg);font-size:2.4rem;font-weight:700;font-stretch:110%;letter-spacing:-.02em;line-height:1;margin-bottom:1.25rem;display:flex;align-items:baseline;gap:1rem;flex-wrap:wrap}
 .price .amt .mono{letter-spacing:0}
 .price .plain{margin-bottom:1.25rem}
 .price p{color:var(--muted)}

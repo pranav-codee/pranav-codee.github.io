@@ -280,8 +280,8 @@ PROJECTS = [
      "A Flutter app for tracking attendance per course, with warnings before attendance drops below the required level, charts, exam dates and CSV export.",
      "Flutter, Dart", [("source", "https://github.com/pranav-codee/attendance2")], None),
     ("KernelKraft", None,
-     "An earliest-deadline-first scheduler for the xv6 kernel, with priority donation through pipes. With Atharv Dhuvad and Ridham Shah.",
-     "C, xv6", [], None),
+     "An earliest-deadline-first scheduler for the xv6 kernel, with priority donation through pipes, built by a team of three. I wrote the host agent, rewrote the measurement harness, ran and analysed 480 QEMU boots, and fixed a deadline-ordering bug in the scheduler. With donation, a four-stage pipeline on one CPU misses its deadline 1 time in 20 instead of 20 in 20.",
+     "C, xv6", [("source", "https://github.com/Ridham1010/kernelkraft")], None),
     ("Email security scanner", None,
      "A Python tool that reads a business's public DNS records, TLS certificate and homepage, and writes a plain-language summary. The domain checker on this site is a small version of it.",
      "Python", [("try the checker", "security.html#check")], None),
@@ -371,9 +371,8 @@ BOOK_LINK = '<a href="{up}contact.html#book">Book a call</a>' if CAL_URL else ""
 # the frame loads. The plain link is the fallback if the frame is blocked.
 BOOK_SECTION = f"""
 <section class="sec" aria-labelledby="book">
-  {lead("Book a call", "h2", "book")}
+  <div class="lead-row">{lead("Book a call", "h2", "book")}<a class="lead-link" href="{CAL_URL}">Open the booking page</a></div>
   <div class="cal-frame"><iframe src="{escape(CAL_FRAME or "")}" title="Book a call with Pranav H Nair: choose a date and time" loading="lazy" data-cal sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"></iframe></div>
-  <p class="more"><a href="{CAL_URL}">Open the booking page</a></p>
 </section>
 """ if CAL_URL else ""
 
@@ -382,7 +381,7 @@ BOOK_SECTION = f"""
 HOME = f"""
 <section class="intro">
   <div class="id"><h1>Pranav H Nair</h1><p class="sub">Computer science at IIT Jodhpur. Backend systems and security.</p></div>
-  <p>I build backend systems, then try to break them.</p>
+  <p>I build backend systems and the security around them.</p>
   <p class="soft">I'm open to summer 2027 internships, and to remote part-time work during the semester.</p>
   <p class="status mono"><span class="dot" aria-hidden="true"></span>open to internships<span class="clock" id="clock" hidden>India <b id="clock-time"></b> <span id="clock-rel"></span></span></p>
   <p class="links"><a href="{GITHUB}">GitHub</a><a href="{LINKEDIN}">LinkedIn</a><a href="mailto:{EMAIL}">{EMAIL}</a></p>
@@ -395,12 +394,6 @@ HOME = f"""
 </section>
 
 <section class="sec">
-  {lead("Writing")}
-  <!--POSTS-->
-  <p class="more"><a href="{{up}}writing/index.html">all writing</a></p>
-</section>
-
-<section class="sec">
   {lead("Record")}
   <dl class="record">
     <dt>Degree</dt><dd>B.Tech, Computer Science and Engineering, IIT Jodhpur, 2024 to 2028</dd>
@@ -408,12 +401,14 @@ HOME = f"""
     <dt>Research</dt><dd>Undergraduate researcher, SPriT Lab, IIT Jodhpur</dd>
     <dt>Codeforces</dt><dd>Expert, rated 1727</dd>
     <dt>JEE Advanced</dt><dd>All India Rank 2674, 2024</dd>
-    <dt>Languages</dt><dd>Python, C++, C, JavaScript</dd>
-    <dt>Backend</dt><dd>FastAPI, Node.js</dd>
-    <dt>Frontend</dt><dd>React</dd>
-    <dt>Data</dt><dd>SQL Server, MongoDB, Redis</dd>
-    <dt>Testing and ops</dt><dd>Linux, Nginx, pytest, Locust</dd>
+    <dt>Stack</dt><dd>Python, C++, C, JavaScript, FastAPI, Node.js, React, SQL Server, MongoDB, Redis, Linux, Nginx, pytest, Locust</dd>
   </dl>
+</section>
+
+<section class="sec">
+  {lead("Writing")}
+  <!--POSTS-->
+  <p class="more"><a href="{{up}}writing/index.html">all writing</a></p>
 </section>
 
 <section class="sec">
@@ -431,9 +426,12 @@ HOME = f"""
 
 # ---------------------------------------------------------------- PROJECTS PAGE
 PROJECTS_PAGE = f"""
-<section class="sec first">
-  {lead("Work", "h1")}
-  <p class="soft">On team projects, the part I wrote is marked.</p>
+<header class="case-head">
+  <h1>Work</h1>
+  <p class="sub">Projects I built or led. On team projects, the part I wrote is marked.</p>
+</header>
+
+<section class="sec" aria-label="Projects">
   {rows(PROJECTS, "h2")}
 </section>
 
@@ -712,10 +710,10 @@ SECURITY = f"""
 
 # ---------------------------------------------------------------- CONTACT
 CONTACT = f"""
-<section class="sec first">
-  {lead("Contact", "h1")}
-  <p>Internships, freelance work, or a look at your business's email setup. Write to me, and I usually reply within a day.</p>
-</section>
+<header class="case-head">
+  <h1>Contact</h1>
+  <p class="sub">Internships, freelance work, or a look at your business's email setup. Write to me, and I usually reply within a day.</p>
+</header>
 {BOOK_SECTION}
 <section class="sec" aria-labelledby="write">
   {lead("Or write" if CAL_URL else "Write", "h2", "write")}
@@ -822,9 +820,12 @@ def post_list(with_desc=False):
 
 
 WRITING_INDEX = f"""
-<section class="sec first">
-  {lead("Writing", "h1")}
-  <p class="soft">Plain-language notes on email security for people who run small businesses.</p>
+<header class="case-head">
+  <h1>Writing</h1>
+  <p class="sub">Plain-language notes on email security and the systems I build.</p>
+</header>
+
+<section class="sec" aria-label="Posts">
   {post_list(with_desc=True)}
   <p class="more"><a href="{{up}}writing/feed.xml">Atom feed</a></p>
 </section>
@@ -868,7 +869,7 @@ def atom_feed():
     return f"""<?xml version="1.0" encoding="utf-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom" xml:lang="en-IN">
   <title>Writing by {AUTHOR}</title>
-  <subtitle>Plain-language notes on email security for people who run small businesses.</subtitle>
+  <subtitle>Plain-language notes on email security and the systems I build.</subtitle>
   <link href="{SITE}/writing/feed.xml" rel="self"/>
   <link href="{SITE}/writing/"/>
   <id>{SITE}/writing/</id>
@@ -1089,7 +1090,7 @@ page("projects.html", "projects", "Work | Pranav H Nair", "EPIC at EPL Limited, 
 page("projects/epic.html", "projects", "EPIC | Pranav H Nair", "EPIC, an IT ticketing platform built for EPL Limited, and the security controls that protect it.", EPIC)
 page("projects/toydb.html", "projects", "toyDB buffer management and indexing | Pranav H Nair", "A buffer manager, slotted pages and B+ tree bulk loading for toyDB, with measured results.", TOYDB)
 page("projects/mod-u-go.html", "projects", "MOD-U-GO | Pranav H Nair", "MOD-U-GO, an online exam platform built by a team of four, and the parts Pranav wrote.", MUG)
-page("writing/index.html", "writing", "Writing | Pranav H Nair", "Plain-language notes on email security for people who run small businesses.", WRITING_INDEX)
+page("writing/index.html", "writing", "Writing | Pranav H Nair", "Plain-language notes on email security and the systems I build.", WRITING_INDEX)
 for _p in POSTS:
     page(f"writing/{_p['slug']}.html", "writing", f"{_p['title']} | Pranav H Nair", _p["description"], post_page(_p), published=_p["date"])
 page("security.html", "security", "Email security | Pranav H Nair", "Check your domain's SPF, DKIM and DMARC for free, and get them fixed for a flat fee of 2,999 rupees.", SECURITY)

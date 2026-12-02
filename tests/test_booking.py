@@ -39,10 +39,12 @@ class BookingTest(unittest.TestCase):
     def test_calendar_and_links_with_a_url(self):
         built = self.build(f'"{URL}"')
         contact = built["contact.html"]
-        # the calendar sits on contact.html, under a "Book a call" heading, with the plain link as a fallback
-        self.assertIn('<h2 class="lead" id="book">Book a call</h2>', contact)
+        # the calendar sits on contact.html, under a "Book a call" heading whose row carries the plain link as a
+        # fallback, above the frame, so it stays visible if Cal.com is blocked
+        self.assertIn(f'<div class="lead-row"><h2 class="lead" id="book">Book a call</h2><a class="lead-link" href="{URL}">Open the booking page</a></div>', contact)
         self.assertRegex(contact, r'<iframe src="' + re.escape(URL + "?layout=month_view") + r'" title="[^"]+" loading="lazy" data-cal sandbox="[^"]+"></iframe>')
-        self.assertIn(f'<a href="{URL}">Open the booking page</a>', contact)
+        self.assertLess(contact.index("Open the booking page"), contact.index("<iframe"))
+        self.assertEqual(contact.count("Open the booking page"), 1)
         self.assertLess(contact.index('id="book"'), contact.index('id="write"'))
         self.assertIn('<h2 class="lead" id="write">Or write</h2>', contact)
         # Security and the Ctrl K menu go to the calendar, not to Cal.com
