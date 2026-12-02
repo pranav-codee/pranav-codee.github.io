@@ -105,6 +105,16 @@ for p, pg in parsed.items():
             errors.append(f"{rel}: target=_blank without rel=noopener")
         if t == "img" and "alt" not in a:
             errors.append(f"{rel}: <img> without alt")
+        # A script from another origin must be pinned by Subresource Integrity, and the CSP
+        # must allow that exact file rather than the whole host.
+        if t == "script" and urlsplit(a.get("src") or "").scheme:
+            if not (a.get("integrity") or "").startswith("sha384-") or a.get("crossorigin") != "anonymous":
+                errors.append(f"{rel}: third-party script {a['src']} without integrity and crossorigin=anonymous")
+            if a["src"] not in re.search(r"script-src ([^;]*)", csp).group(1).split():
+                errors.append(f"{rel}: CSP script-src does not name {a['src']} exactly")
+    for src in re.search(r"script-src ([^;]*)", csp).group(1).split():
+        if src.startswith("https://") and not urlsplit(src).path.strip("/"):
+            errors.append(f"{rel}: CSP script-src allows a whole host ({src}); name the file")
 
     for ref in pg.refs:
         u = urlsplit(ref)

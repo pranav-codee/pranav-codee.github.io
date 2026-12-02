@@ -401,9 +401,9 @@ function wireDraw(){
    out when the pointer leaves the window. site.css keeps it under all content. */
 function wireGlow(){
   if(calm()||!matchMedia("(hover: hover) and (pointer: fine)").matches)return;
-  const g=el("div","glow");g.setAttribute("aria-hidden","true");document.body.appendChild(g);
+  const g=el("div","glow"),disc=el("div");g.setAttribute("aria-hidden","true");g.append(disc);document.body.appendChild(g);
   let raf=0,x=0,y=0;
-  const move=()=>{raf=0;g.style.transform="translate("+x+"px,"+y+"px)";g.classList.add("on");};
+  const move=()=>{raf=0;disc.style.transform="translate("+x+"px,"+y+"px)";g.classList.add("on");};
   addEventListener("pointermove",e=>{if(e.pointerType==="touch")return;x=e.clientX;y=e.clientY;if(!raf)raf=requestAnimationFrame(move);},{passive:true});
   const off=()=>{cancelAnimationFrame(raf);raf=0;g.classList.remove("on");};
   document.addEventListener("mouseout",e=>{if(!e.relatedTarget)off();});

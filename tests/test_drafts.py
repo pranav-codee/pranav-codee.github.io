@@ -31,9 +31,14 @@ OUTPUT = ["index.html", "projects.html", "security.html", "contact.html", "404.h
 
 
 class DraftTest(unittest.TestCase):
-    def build(self, draft):
-        (self.site / "content" / "writing" / "zz-draft-test.md").write_text(POST.format(draft=draft), encoding="utf-8",
-                                                                            newline="\n")
+    def build(self, draft, folder=None):
+        # A draft lives in content/drafts/ and a published post in content/writing/, as build.py requires.
+        folder = folder or ("drafts" if draft == "true" else "writing")
+        for d in ("drafts", "writing"):
+            (self.site / "content" / d / "zz-draft-test.md").unlink(missing_ok=True)
+        (self.site / "content" / folder).mkdir(exist_ok=True)
+        (self.site / "content" / folder / "zz-draft-test.md").write_text(POST.format(draft=draft), encoding="utf-8",
+                                                                         newline="\n")
         subprocess.run([sys.executable, "build.py"], cwd=self.site, check=True, capture_output=True)
         # Every built page carries the Ctrl K menu, so checking all of them covers the menu too.
         files = OUTPUT + [str(p.relative_to(self.site)) for p in self.site.glob("writing/*.html")]
@@ -65,14 +70,29 @@ class DraftTest(unittest.TestCase):
         self.build("true")
         self.assertFalse((self.site / "writing" / f"{SLUG}.html").exists())
 
-    def test_real_drafts_are_not_built(self):
+    def test_draft_in_the_public_folder_stops_the_build(self):
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.build("true", folder="writing")
+
+    def test_published_post_in_the_drafts_folder_stops_the_build(self):
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.build("false", folder="drafts")
+
+    def test_drafts_folder_is_ignored_by_git(self):
+        self.assertIn("content/drafts/", (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines())
+
+    def test_no_committed_post_is_a_draft(self):
         for md in (ROOT / "content" / "writing").glob("*.md"):
             head = md.read_text(encoding="utf-8").split("\n---\n", 1)[0]
-            if "\ndraft: true" in head:
-                slug = next(l.split(": ", 1)[1] for l in head.splitlines() if l.startswith("slug: "))
-                self.assertFalse((ROOT / "writing" / f"{slug}.html").exists(), slug)
-                self.assertNotIn(slug, (ROOT / "writing" / "feed.xml").read_text(encoding="utf-8"))
-                self.assertNotIn(slug, (ROOT / "sitemap.xml").read_text(encoding="utf-8"))
+            self.assertNotIn("\ndraft: true", head, md.name)
+
+    def test_real_drafts_are_not_built(self):
+        for md in (ROOT / "content" / "drafts").glob("*.md"):
+            head = md.read_text(encoding="utf-8").split("\n---\n", 1)[0]
+            slug = next(l.split(": ", 1)[1] for l in head.splitlines() if l.startswith("slug: "))
+            self.assertFalse((ROOT / "writing" / f"{slug}.html").exists(), slug)
+            self.assertNotIn(slug, (ROOT / "writing" / "feed.xml").read_text(encoding="utf-8"))
+            self.assertNotIn(slug, (ROOT / "sitemap.xml").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

@@ -38,6 +38,19 @@ AUTHOR = "Pranav H Nair"
 # to load GoatCounter's script and allow exactly the hosts its CSP guide lists:
 # https://www.goatcounter.com/help/csp
 GOATCOUNTER_CODE = "pranavnair"
+# A pinned version of GoatCounter's script with Subresource Integrity, so a change
+# to the file on gc.zgo.at can't run on this site. The hash is the one published
+# at goatcounter.com/help/countjs-versions, checked against the live file. The CSP
+# allows this one file, not the whole host.
+# Cal.com booking page, as the part after cal.com/: a username such as "pranav",
+# or a username and event such as "pranav/30min". None shows no booking links.
+# It is a plain link out to Cal.com, not an embed, so the CSP doesn't change.
+CALCOM = None
+if CALCOM is not None and not re.fullmatch(r"[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)?", CALCOM):
+    raise SystemExit('CALCOM must look like "username" or "username/event"')
+CAL_URL = f"https://cal.com/{CALCOM}" if CALCOM else None
+GOATCOUNTER_JS ="https://gc.zgo.at/count.v5.js"
+GOATCOUNTER_SRI = "sha384-atnOLvQb9t+jTSipvd75X2yginT4PjVbqDdlJAmxMm+wYElFmeR6EmLP5bYeoRVQ"
 
 
 def write(path, text):
@@ -71,9 +84,10 @@ _connect_src = "'self' https://dns.google https://cloudflare-dns.com"
 ANALYTICS = ""
 if GOATCOUNTER_CODE:
     _count = f"https://{GOATCOUNTER_CODE}.goatcounter.com/count"
-    _script_src += " https://gc.zgo.at"
+    _script_src += " " + GOATCOUNTER_JS
     _connect_src += " " + _count
-    ANALYTICS = f'\n<script data-goatcounter="{_count}" async src="https://gc.zgo.at/count.js"></script>'
+    ANALYTICS = (f'\n<script data-goatcounter="{_count}" async src="{GOATCOUNTER_JS}" '
+                 f'crossorigin="anonymous" integrity="{GOATCOUNTER_SRI}"></script>')
 CSP = (f"default-src 'none'; script-src {_script_src}; style-src 'self'; font-src 'self'; img-src 'self'; "
        f"connect-src {_connect_src}; manifest-src 'self'; base-uri 'none'; form-action 'none'")
 
@@ -147,6 +161,8 @@ def cmdk(up):
              ("Sample DMARC dashboard", "security/sample/dashboard.html", "chart reports"),
              ("Writing", "writing/index.html", "blog posts articles")]
     items += [(p["title"], f"writing/{p['slug']}.html", "post article") for p in POSTS]
+    if CAL_URL:
+        items += [("Book a call", CAL_URL, "calendar meeting schedule appointment cal.com")]
     items += [("Contact", "contact.html", "email hire"), ("GitHub", GITHUB, "code source"), ("LinkedIn", LINKEDIN, "profile")]
     li = "".join(f'<li><a href="{h if h.startswith("http") else up + h}" data-k="{k}">{escape(t)}</a></li>' for t, h, k in items)
     li += ('<li><button type="button" data-action="theme" data-k="dark light mode">Switch theme</button></li>'
@@ -303,6 +319,11 @@ def buffer_chart():
             out.append(f'<text x="{num(x + bw / 2)}" y="{num(y - 7)}" text-anchor="middle" font-size="11.5" font-weight="600" class="t-ink">{v:.1f}%</text>')
         out.append(f'<text x="{num(gx + bw + gap / 2)}" y="{y0 + 22}" text-anchor="middle" font-size="12" class="t-mut">{label}</text>')
     return "\n        ".join(out)
+
+
+# Booking links, present only when CALCOM is set.
+BOOK_LINK = f'<a href="{CAL_URL}">Book a call</a>' if CAL_URL else ""
+BOOK_LINE = f'  <p>Or <a href="{CAL_URL}">book a call</a> at a time that suits you.</p>\n' if CAL_URL else ""
 
 
 # ---------------------------------------------------------------- HOME
@@ -574,7 +595,7 @@ SECURITY = f"""
       <li>A short before-and-after report</li>
     </ul>
     <p>You pay after the setup call, once SPF and DKIM pass and DMARC is live, by UPI or bank transfer, and you get an invoice. Several domains or many sending services are quoted first.</p>
-    <p class="cta"><a class="btn" href="{ENQUIRY_HREF}" data-enquiry>Ask about your domain</a><a href="{{up}}security/sample/index.html">See a sample report</a></p>
+    <p class="cta"><a class="btn" href="{ENQUIRY_HREF}" data-enquiry>Ask about your domain</a>{BOOK_LINK}<a href="{{up}}security/sample/index.html">See a sample report</a></p>
   </div>
   <!--PREVIEW-->
 </section>
@@ -604,7 +625,7 @@ CONTACT = f"""
   {lead("Contact", "h1")}
   <p>Internships, freelance work, or a look at your business's email setup. Write to me, and I usually reply within a day.</p>
   <p class="bigmail"><a href="mailto:{EMAIL}">{EMAIL}</a></p>
-  <p class="copy-line" hidden><button type="button" class="kbd" data-copy="{EMAIL}">copy address</button> <span class="copied mono" role="status"></span></p>
+{BOOK_LINE}  <p class="copy-line" hidden><button type="button" class="kbd" data-copy="{EMAIL}">copy address</button> <span class="copied mono" role="status"></span></p>
   <p class="links"><a href="{LINKEDIN}">LinkedIn</a><a href="{GITHUB}">GitHub</a></p>
 </section>
 
@@ -646,8 +667,13 @@ def heading_id(value, separator):
 
 
 def load_posts():
+    # Drafts live in content/drafts/, which .gitignore keeps out of the repository: the repository is
+    # public and GitHub Pages serves every committed file, so a draft in content/writing/ would be
+    # readable by anyone. The build refuses a draft there, and refuses a non-draft in content/drafts/.
     posts = []
-    for f in sorted((ROOT / "content" / "writing").glob("*.md")):
+    files = [(f, False) for f in sorted((ROOT / "content" / "writing").glob("*.md"))]
+    files += [(f, True) for f in sorted((ROOT / "content" / "drafts").glob("*.md"))]
+    for f, in_drafts in files:
         raw = f.read_text(encoding="utf-8")
         m = re.match(r"---\n(.*?)\n---\n(.*)", raw, re.S)
         if not m:
@@ -661,6 +687,10 @@ def load_posts():
         draft = meta.get("draft", "false")
         if draft not in ("true", "false"):
             raise SystemExit(f"{f.name}: draft must be true or false")
+        if draft == "true" and not in_drafts:
+            raise SystemExit(f"{f.name}: is a draft, so move it to content/drafts/; everything in content/writing/ is public on GitHub")
+        if draft == "false" and in_drafts:
+            raise SystemExit(f"{f.name}: to publish it, move it to content/writing/; content/drafts/ is never committed")
         if draft == "true":
             # A draft is never built, listed, put in the feed, the sitemap or the Ctrl K menu.
             # If it was published before, remove the old page so it can't linger.

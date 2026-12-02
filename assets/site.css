@@ -83,7 +83,7 @@ a:hover{text-decoration-color:currentColor}
 .nav a:hover{color:var(--fg)}
 .nav a[aria-current="page"]{color:var(--fg);border-bottom-color:var(--fg)}
 .tools{margin-left:auto;display:flex;align-items:center;gap:.6rem}
-.kbd{font:500 .74rem/1 "IBM Plex Mono","Plex Mono fallback",ui-monospace,monospace;color:var(--muted);background:transparent;border:1px solid var(--rule);border-radius:5px;padding:.38rem .5rem;cursor:pointer}
+.kbd{font:500 .8rem/1"IBM Plex Mono","Plex Mono fallback",ui-monospace,monospace;color:var(--muted);background:transparent;border:1px solid var(--rule);border-radius:5px;padding:.38rem .5rem;cursor:pointer}
 .kbd:hover{color:var(--fg);border-color:var(--faint)}
 .icon-btn{display:inline-grid;place-items:center;width:2rem;height:2rem;border:0;background:transparent;color:var(--muted);cursor:pointer;border-radius:6px}
 .icon-btn:hover{color:var(--fg);background:var(--card-2)}
@@ -98,6 +98,10 @@ main.col{padding-top:4.5rem;padding-bottom:2rem}
 .links{display:flex;flex-wrap:wrap;gap:.4rem 1.6rem;margin-top:1.25rem}
 .links a{text-decoration-color:var(--faint)}
 .more{margin-top:1.5rem}
+/* Links that stand on their own get a hit area at least 24 px tall (WCAG 2.5.8). Vertical padding on an
+   inline box grows what a tap can hit without changing the line height, so nothing moves. clone repeats
+   it on every line of a link that wraps. */
+.more a,.crumb a,.bigmail a,.row-title a,.meta a,.files a{padding:.25rem 0;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 
 /* ---------- intro ---------- */
 .intro .id{margin-bottom:2rem}
@@ -204,7 +208,7 @@ main.col{padding-top:4.5rem;padding-bottom:2rem}
 .checker input::placeholder{color:var(--faint)}
 .checker input:focus{outline:2px solid var(--accent);outline-offset:1px}
 .hint{font-size:.88rem;color:var(--muted);margin:.7rem 0 0}
-.result{margin-top:1.25rem;border-top:1px solid var(--rule-soft);padding-top:1rem}
+.result{margin-top:1.25rem;border-top:1px solid var(--rule-soft);padding-top:1rem;overflow-wrap:anywhere} /* a 253-character domain still wraps */
 .result.err p{color:var(--bad);margin:0}
 .result .v{font-weight:650;font-size:1.05rem;margin-bottom:.75rem}
 .result .v:focus,.result.err p:focus{outline:none}
@@ -260,7 +264,7 @@ main.col{padding-top:4.5rem;padding-bottom:2rem}
 .posts a{font-weight:600;text-decoration:none}
 .posts a:hover{text-decoration:underline;text-decoration-color:var(--faint)}
 .posts p{grid-column:2/-1;color:var(--muted);margin:.15rem 0 0}
-.prose{max-width:40rem}
+.prose{max-width:40rem;overflow-wrap:break-word} /* a long URL or word wraps instead of widening the page */
 .prose h2{font-size:1.3rem;margin:2.75rem 0 .9rem}
 .prose h3{font-size:1.08rem;margin:1.9rem 0 .5rem}
 .prose h2:first-child{margin-top:0}
@@ -318,7 +322,7 @@ main.col{padding-top:4.5rem;padding-bottom:2rem}
 .foot-base a{color:var(--faint)}
 
 /* ---------- Ctrl K menu ---------- */
-.cmdk{width:min(34rem,calc(100vw - 2rem));max-height:min(28rem,80vh);margin:14vh auto auto;padding:0;border:1px solid var(--rule);border-radius:12px;background:var(--card);color:var(--fg);box-shadow:var(--shadow);overflow:hidden}
+.cmdk{width:min(34rem,calc(100vw - 2rem));max-height:min(28rem,80vh);max-height:min(28rem,80dvh);margin:14vh auto auto;margin-top:14dvh;padding:0;border:1px solid var(--rule);border-radius:12px;background:var(--card);color:var(--fg);box-shadow:var(--shadow);overflow:hidden}
 .cmdk[open]{display:flex;flex-direction:column}
 .cmdk::backdrop{background:rgba(8,10,15,.45);backdrop-filter:blur(3px)}
 .cmdk input{font:inherit;font-size:1.05rem;color:var(--fg);background:transparent;border:0;border-bottom:1px solid var(--rule-soft);padding:1rem 1.1rem;outline:none}
@@ -378,9 +382,12 @@ main.col{padding-top:4.5rem;padding-bottom:2rem}
    background. --glow is chosen so no text drops below 4.5:1 contrast over it. */
 .glow{display:none}
 @media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
-  .glow{display:block;position:fixed;left:0;top:0;width:320px;height:320px;margin:-160px 0 0 -160px;border-radius:50%;z-index:-1;pointer-events:none;
+  /* The layer is exactly the viewport and clips what it holds, so the disc can sit half outside the
+     window without ever adding scrollable overflow, even if an ancestor later gets a transform. */
+  .glow{display:block;position:fixed;inset:0;overflow:hidden;contain:strict;z-index:-1;pointer-events:none}
+  .glow > div{position:absolute;left:0;top:0;width:320px;height:320px;margin:-160px 0 0 -160px;border-radius:50%;
     opacity:0;transition:opacity .3s;will-change:transform;background:radial-gradient(closest-side,var(--glow),transparent)}
-  .glow.on{opacity:1}
+  .glow.on > div{opacity:1}
 }
 
 @media print{

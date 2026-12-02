@@ -1,2 +1,4 @@
 node_modules/
 __pycache__/
+# Drafts stay on this machine: the repository is public and Pages serves every committed file.
+content/drafts/
