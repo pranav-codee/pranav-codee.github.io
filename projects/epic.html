@@ -59,7 +59,7 @@
 <section class="sec">
   <h2 class="lead">Architecture</h2>
   <figure class="fig">
-    <svg class="diagram" viewBox="0 0 440 404" width="440" height="404" role="img" aria-labelledby="arch-t">
+    <svg class="diagram v-wide" viewBox="0 0 440 404" width="440" height="404" role="img" aria-labelledby="arch-t">
       <title id="arch-t">EPIC's architecture. Staff use a React web app or Microsoft Teams and sign in through Microsoft Entra ID. Requests pass through Nginx to a FastAPI service on Gunicorn with role checks, an SLA engine and an insert-only audit log, which stores data in Microsoft SQL Server on EPL's own servers.</title>
       <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="d-arrowhead"/></marker></defs>
       <rect x="20" y="20" width="180" height="56" class="d-box"/>
@@ -91,6 +91,41 @@
       <ellipse cx="220" cy="352" rx="120" ry="11" class="d-cell"/>
       <text x="220" y="381" text-anchor="middle" font-size="12.5" font-weight="700" class="t-ink">Microsoft SQL Server, on-premises</text>
     </svg>
+    <svg class="diagram v-tall" viewBox="0 0 300 510" width="300" height="510" role="img" aria-labelledby="arch-tall-t">
+      <title id="arch-tall-t">EPIC's architecture. Staff use a React web app or Microsoft Teams and sign in through Microsoft Entra ID. Requests pass through Nginx to a FastAPI service on Gunicorn with role checks, an SLA engine and an insert-only audit log, which stores data in Microsoft SQL Server on EPL's own servers.</title>
+      <defs><marker id="arch-tall-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="d-arrowhead"/></marker></defs>
+      <rect x="8" y="8" width="126" height="84" class="d-box"/>
+      <text x="71" y="38" text-anchor="middle" font-size="15.5" font-weight="700" class="t-ink">Staff</text>
+      <text x="71" y="60" text-anchor="middle" font-size="13.5" class="t-mut">React web app,</text>
+      <text x="71" y="78" text-anchor="middle" font-size="13.5" class="t-mut">Teams</text>
+      <rect x="166" y="8" width="126" height="84" class="d-box"/>
+      <text x="229" y="32" text-anchor="middle" font-size="15.5" font-weight="700" class="t-ink">Microsoft</text>
+      <text x="229" y="51" text-anchor="middle" font-size="15.5" font-weight="700" class="t-ink">Entra ID</text>
+      <text x="229" y="76" text-anchor="middle" font-size="13.5" class="t-mut">Sign-in over OIDC</text>
+      <path d="M136 50H164" class="d-line" marker-end="url(#arch-tall-ah)" marker-start="url(#arch-tall-ah)"/>
+      <path d="M71 92V120" class="d-line" marker-end="url(#arch-tall-ah)"/>
+      <rect x="8" y="124" width="284" height="56" class="d-solid"/>
+      <text x="22" y="148" font-size="15.5" font-weight="700" class="t-on">Nginx</text>
+      <text x="22" y="168" font-size="13.5" class="t-on-mut">TLS termination, reverse proxy</text>
+      <path d="M150 180V206" class="d-line" marker-end="url(#arch-tall-ah)"/>
+      <rect x="8" y="210" width="284" height="192" class="d-frame"/>
+      <text x="22" y="236" font-size="15.5" font-weight="700" class="t-ink">FastAPI on Gunicorn</text>
+      <text x="22" y="256" font-size="13.5" class="t-mut">JWT sessions</text>
+      <rect x="22" y="268" width="256" height="36" class="d-cell"/>
+      <text x="34" y="291" font-size="13.5" font-weight="700" class="t-ink">Role checks</text>
+      <text x="266" y="291" text-anchor="end" font-size="13.5" class="t-mut">4 roles</text>
+      <rect x="22" y="312" width="256" height="36" class="d-cell"/>
+      <text x="34" y="335" font-size="13.5" font-weight="700" class="t-ink">SLA engine</text>
+      <text x="266" y="335" text-anchor="end" font-size="13.5" class="t-mut">business hours</text>
+      <rect x="22" y="356" width="256" height="36" class="d-accent"/>
+      <text x="34" y="379" font-size="13.5" font-weight="700" class="t-ink">Audit log</text>
+      <text x="266" y="379" text-anchor="end" font-size="13.5" class="t-mut">insert-only</text>
+      <path d="M150 402V428" class="d-line" marker-end="url(#arch-tall-ah)"/>
+      <path d="M30 442V488A120 11 0 0 0 270 488V442" class="d-box"/>
+      <ellipse cx="150" cy="442" rx="120" ry="11" class="d-cell"/>
+      <text x="150" y="472" text-anchor="middle" font-size="13.5" font-weight="700" class="t-ink">Microsoft SQL Server,</text>
+      <text x="150" y="490" text-anchor="middle" font-size="13.5" font-weight="700" class="t-ink">on-premises</text>
+    </svg>
     <figcaption>A request's path from sign-in to the database.</figcaption>
   </figure>
 </section>
@@ -121,6 +156,6 @@
   </div>
   <div class="foot-base"><span>© 2026 Pranav H Nair</span><a href="https://github.com/pranav-codee/pranav-codee.github.io">Site source</a></div>
 </footer>
-<dialog class="cmdk" id="cmdk" aria-label="Go to a page or run an action"><input id="cmdk-q" type="text" placeholder="Go to, or type a command" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="cmdk-list" aria-autocomplete="list" aria-label="Search pages and actions"><!-- [html-validate-disable-next prefer-native-element: a listbox of links is the right pattern for a command menu] --><ul id="cmdk-list" role="listbox" aria-label="Results"><li><a href="../index.html" data-k="start">Home</a></li><li><a href="../projects.html" data-k="projects">Work</a></li><li><a href="../projects/epic.html" data-k="ticketing internship epl">EPIC</a></li><li><a href="../projects/toydb.html" data-k="database b+ tree">toyDB buffer management and indexing</a></li><li><a href="../projects/mod-u-go.html" data-k="exam proctoring">MOD-U-GO</a></li><li><a href="../security.html" data-k="spf dkim dmarc pricing">Email security</a></li><li><a href="../security.html#check" data-k="dns checker">Check a domain</a></li><li><a href="../security/sample/index.html" data-k="example deliverable pdf excel">Sample report</a></li><li><a href="../security/sample/dashboard.html" data-k="chart reports">Sample DMARC dashboard</a></li><li><a href="../writing/index.html" data-k="blog posts articles">Writing</a></li><li><a href="../writing/why-your-invoices-land-in-spam.html" data-k="post article">Why your invoices land in spam</a></li><li><a href="../contact.html" data-k="email hire">Contact</a></li><li><a href="https://github.com/pranav-codee" data-k="code source">GitHub</a></li><li><a href="https://www.linkedin.com/in/pranav-nair-657518313" data-k="profile">LinkedIn</a></li><li><button type="button" data-action="theme" data-k="dark light mode">Switch theme</button></li><li><button type="button" data-action="copy-email" data-k="mail address">Copy email address</button></li></ul><p class="cmdk-empty" id="cmdk-empty" hidden>Nothing matches.</p><p class="cmdk-hint mono">Enter to open, Esc to close</p></dialog>
+<dialog class="cmdk" id="cmdk" aria-label="Go to a page or run an action"><input id="cmdk-q" type="text" placeholder="Go to, or type a command" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="cmdk-list" aria-autocomplete="list" aria-label="Search pages and actions"><!-- [html-validate-disable-next prefer-native-element: a listbox of links is the right pattern for a command menu] --><ul id="cmdk-list" role="listbox" aria-label="Results"><li><a href="../index.html" data-k="start">Home</a></li><li><a href="../projects.html" data-k="projects">Work</a></li><li><a href="../projects/epic.html" data-k="ticketing internship epl">EPIC</a></li><li><a href="../projects/toydb.html" data-k="database b+ tree">toyDB buffer management and indexing</a></li><li><a href="../projects/mod-u-go.html" data-k="exam proctoring">MOD-U-GO</a></li><li><a href="../security.html" data-k="spf dkim dmarc pricing">Email security</a></li><li><a href="../security.html#check" data-k="dns checker">Check a domain</a></li><li><a href="../security/sample/index.html" data-k="example deliverable pdf excel">Sample report</a></li><li><a href="../security/sample/dashboard.html" data-k="chart reports">Sample DMARC dashboard</a></li><li><a href="../writing/index.html" data-k="blog posts articles">Writing</a></li><li><a href="../writing/why-your-invoices-land-in-spam.html" data-k="post article">Why your invoices land in spam</a></li><li><a href="../contact.html#book" data-k="calendar meeting schedule appointment cal.com">Book a call</a></li><li><a href="../contact.html" data-k="email hire">Contact</a></li><li><a href="https://github.com/pranav-codee" data-k="code source">GitHub</a></li><li><a href="https://www.linkedin.com/in/pranav-nair-657518313" data-k="profile">LinkedIn</a></li><li><button type="button" data-action="theme" data-k="dark light mode">Switch theme</button></li><li><button type="button" data-action="copy-email" data-k="mail address">Copy email address</button></li></ul><p class="cmdk-empty" id="cmdk-empty" hidden>Nothing matches.</p><p class="cmdk-hint mono">Enter to open, Esc to close</p></dialog>
 </body>
 </html>

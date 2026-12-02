@@ -255,7 +255,18 @@ function applyTheme(){
   const t=currentTheme()==="dark"?"light":"dark";
   document.documentElement.dataset.theme=t;
   try{localStorage.setItem("theme",t);}catch(_){/* private mode: the choice lasts for this page only */}
-  labelTheme();
+  labelTheme();syncCal();
+}
+/* The Cal.com calendar on contact.html follows the visitor's system theme by itself. Only when the
+   visitor's own choice differs from it does the frame get theme=, which reloads it in that theme. */
+function calSrc(src,theme){
+  const u=new URL(src);if(theme)u.searchParams.set("theme",theme);else u.searchParams.delete("theme");return u.toString();
+}
+function syncCal(){
+  const f=document.querySelector("iframe[data-cal]");if(!f)return;
+  const chosen=document.documentElement.dataset.theme,system=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";
+  const next=calSrc(f.src,chosen&&chosen!==system?chosen:null);
+  if(next!==f.src)f.src=next;
 }
 /* The new theme spreads as a circle from the switch. Without the View Transitions
    API, with reduced motion, or in a hidden tab, it changes at once. */
@@ -382,17 +393,24 @@ function wireDecrypt(){
    The line draws in the first time the chart is half visible, then the points fade
    in. The animations are paused from the start, so the line never shows and then
    vanishes, and they leave no fill behind: the static SVG is the final state. */
+/* The length of a polyline from its points. Unlike getTotalLength(), it needs no layout, so it
+   works for the layout that CSS is hiding (the chart has a wide and a tall copy). */
+function polylineLength(pts){let L=0;for(let i=1;i<pts.length;i++)L+=Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y);return L;}
 function wireDraw(){
-  const line=document.querySelector("svg.chart polyline.series");
-  if(!line||calm()||typeof IntersectionObserver!=="function"||typeof line.animate!=="function")return;
-  const svg=line.ownerSVGElement,L=line.getTotalLength()+"px";
-  const anims=[line.animate([{strokeDasharray:L,strokeDashoffset:L},{strokeDasharray:L,strokeDashoffset:"0px"}],{duration:900,easing:"ease-in-out",fill:"backwards"})];
-  svg.querySelectorAll(".pt").forEach(p=>anims.push(p.animate([{opacity:0},{opacity:1}],{duration:200,delay:900,fill:"backwards"})));
-  anims.forEach(a=>a.pause());
-  const io=new IntersectionObserver(es=>{
-    if(es.some(e=>e.isIntersecting&&e.intersectionRatio>=.5)){io.disconnect();anims.forEach(a=>a.play());}
-  },{threshold:.5});
-  io.observe(svg);
+  if(calm()||typeof IntersectionObserver!=="function")return;
+  /* Each layout draws in on its own the first time it is half visible, so the hidden one still
+     draws in if a rotation or resize later shows it. */
+  document.querySelectorAll("svg.chart polyline.series").forEach(line=>{
+    if(typeof line.animate!=="function"||!line.points)return;
+    const svg=line.ownerSVGElement,L=polylineLength(line.points)+"px";
+    const anims=[line.animate([{strokeDasharray:L,strokeDashoffset:L},{strokeDasharray:L,strokeDashoffset:"0px"}],{duration:900,easing:"ease-in-out",fill:"backwards"})];
+    svg.querySelectorAll(".pt").forEach(p=>anims.push(p.animate([{opacity:0},{opacity:1}],{duration:200,delay:900,fill:"backwards"})));
+    anims.forEach(a=>a.pause());
+    const io=new IntersectionObserver(es=>{
+      if(es.some(e=>e.isIntersecting&&e.intersectionRatio>=.5)){io.disconnect();anims.forEach(a=>a.play());}
+    },{threshold:.5});
+    io.observe(svg);
+  });
 }
 
 /* ------------------------------------------------------------------ glow
@@ -411,10 +429,10 @@ function wireGlow(){
 }
 
 if(typeof document!=="undefined"){
-  const run=()=>{for(const fn of [wireDecrypt,wireTheme,wireCmdk,wireClock,wireChecker,wireCopyButtons,wireDraw,wireGlow]){
+  const run=()=>{for(const fn of [wireDecrypt,syncCal,wireTheme,wireCmdk,wireClock,wireChecker,wireCopyButtons,wireDraw,wireGlow]){
     try{fn();}catch(e){console.error(e);} /* one broken widget must not take the others down */
   }document.documentElement.classList.remove("dc-wait");};
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",run);else run();
 }
-if(typeof module!=="undefined")module.exports={enquiryMailto,MAILTO_MAX,q,lookup,analyze,outcome,normalizeDomain,unicodeName,orgDomain,cleanTxt,provider,failMsg,relToIST,matches,CFG,DnsError,scrambleChar,settleTimes,revealRadius,seqDelay};
+if(typeof module!=="undefined")module.exports={enquiryMailto,MAILTO_MAX,q,lookup,analyze,outcome,normalizeDomain,unicodeName,orgDomain,cleanTxt,provider,failMsg,relToIST,matches,CFG,DnsError,scrambleChar,settleTimes,revealRadius,seqDelay,polylineLength,calSrc};
 })();

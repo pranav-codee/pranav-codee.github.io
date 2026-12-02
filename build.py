@@ -42,15 +42,22 @@ GOATCOUNTER_CODE = "pranavnair"
 # to the file on gc.zgo.at can't run on this site. The hash is the one published
 # at goatcounter.com/help/countjs-versions, checked against the live file. The CSP
 # allows this one file, not the whole host.
-# Cal.com booking page, as the part after cal.com/: a username such as "pranav",
-# or a username and event such as "pranav/30min". None shows no booking links.
-# It is a plain link out to Cal.com, not an embed, so the CSP doesn't change.
-CALCOM = None
-if CALCOM is not None and not re.fullmatch(r"[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)?", CALCOM):
-    raise SystemExit('CALCOM must look like "username" or "username/event"')
-CAL_URL = f"https://cal.com/{CALCOM}" if CALCOM else None
-GOATCOUNTER_JS ="https://gc.zgo.at/count.v5.js"
+GOATCOUNTER_JS = "https://gc.zgo.at/count.v5.js"
 GOATCOUNTER_SRI = "sha384-atnOLvQb9t+jTSipvd75X2yginT4PjVbqDdlJAmxMm+wYElFmeR6EmLP5bYeoRVQ"
+
+# Cal.com booking page, as a full URL: https://cal.com/<username> or
+# https://cal.com/<username>/<event>. None shows no booking links anywhere.
+# It is a plain link out to Cal.com, not an embed, so the CSP doesn't change.
+CALCOM = "https://cal.com/pranavhnair/call"
+if CALCOM is not None and not re.fullmatch(r"https://cal\.com/[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)?", CALCOM):
+    raise SystemExit('CALCOM must look like "https://cal.com/username" or "https://cal.com/username/event"')
+CAL_URL = CALCOM
+# The booking page shown inline on contact.html, in a plain iframe with no Cal.com script. It is the
+# normal booking page: Cal.com's /embed route stays blank without its embed.js handshake. Cal.com shows
+# the month and the times side by side when the frame is at least 769 px wide inside, and its stacked
+# phone layout below that, so site.css widens the frame past the 688 px column on screens that fit it.
+# site.js adds theme= to match the site's theme switch.
+CAL_FRAME = f"{CALCOM}?layout=month_view" if CALCOM else None
 
 
 def write(path, text):
@@ -90,6 +97,8 @@ if GOATCOUNTER_CODE:
                  f'crossorigin="anonymous" integrity="{GOATCOUNTER_SRI}"></script>')
 CSP = (f"default-src 'none'; script-src {_script_src}; style-src 'self'; font-src 'self'; img-src 'self'; "
        f"connect-src {_connect_src}; manifest-src 'self'; base-uri 'none'; form-action 'none'")
+# contact.html alone may frame the Cal.com booking page. Every other page keeps CSP exactly.
+CSP_CONTACT = CSP + "; frame-src https://cal.com" if CAL_FRAME else CSP
 
 # The pre-filled enquiry email. assets/site.js builds the same link with
 # encodeURIComponent once a domain is known; quote() with these safe characters
@@ -162,7 +171,7 @@ def cmdk(up):
              ("Writing", "writing/index.html", "blog posts articles")]
     items += [(p["title"], f"writing/{p['slug']}.html", "post article") for p in POSTS]
     if CAL_URL:
-        items += [("Book a call", CAL_URL, "calendar meeting schedule appointment cal.com")]
+        items += [("Book a call", "contact.html#book", "calendar meeting schedule appointment cal.com")]
     items += [("Contact", "contact.html", "email hire"), ("GitHub", GITHUB, "code source"), ("LinkedIn", LINKEDIN, "profile")]
     li = "".join(f'<li><a href="{h if h.startswith("http") else up + h}" data-k="{k}">{escape(t)}</a></li>' for t, h, k in items)
     li += ('<li><button type="button" data-action="theme" data-k="dark light mode">Switch theme</button></li>'
@@ -176,7 +185,7 @@ def cmdk(up):
             f'<p class="cmdk-hint mono">Enter to open, Esc to close</p></dialog>')
 
 
-def page(path, key, title, desc, body, not_found=False, published=None):
+def page(path, key, title, desc, body, not_found=False, published=None, csp=CSP):
     """published: a date, for a writing post. It makes the page an Open Graph article."""
     # 404.html is served for missing paths at any depth, so it needs root-absolute links.
     up = "/" if not_found else "../" * path.count("/")
@@ -203,7 +212,7 @@ def page(path, key, title, desc, body, not_found=False, published=None):
 <html lang="en-IN">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="{CSP}">
+<meta http-equiv="Content-Security-Policy" content="{csp}">
 <script>{THEME_BOOT}</script>
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -321,9 +330,52 @@ def buffer_chart():
     return "\n        ".join(out)
 
 
-# Booking links, present only when CALCOM is set.
-BOOK_LINK = f'<a href="{CAL_URL}">Book a call</a>' if CAL_URL else ""
-BOOK_LINE = f'  <p>Or <a href="{CAL_URL}">book a call</a> at a time that suits you.</p>\n' if CAL_URL else ""
+BUFFER_TITLE = ("Buffer hit ratio by access pattern. Uniform: LRU 10.0 percent, MRU 9.7 percent. Hot and cold: LRU 30.7 percent, "
+                "MRU 12.4 percent. Sequential scan: LRU 0 percent, MRU 9.0 percent.")
+
+
+def buffer_chart_tall():
+    """The same figures as buffer_chart(), as horizontal bars for phones. Each pattern is a label with its
+    LRU and MRU bars beneath, values at the bar ends. Labels are 13.5 units, about 10.4 px at 320 px."""
+    C, N = ["lru", "mru"], ["LRU", "MRU"]
+    x0, mx, pw, bh, gap, top, step = 14, 35, 230, 24, 2, 8, 86
+    X = lambda v: x0 + v / mx * pw
+    bottom = top + step * len(BUFFER) - 10
+    out = []
+    for v in (10, 20, 30):  # gridlines only behind the bars, so none runs through a label
+        for gi in range(len(BUFFER)):
+            gy = top + gi * step
+            out.append(f'<line x1="{num(X(v))}" x2="{num(X(v))}" y1="{gy + 18}" y2="{gy + 22 + 2 * bh + gap + 4}" class="grid"/>')
+    out.append(f'<line x1="{x0}" x2="{x0}" y1="{top + 18}" y2="{bottom}" class="base"/>')
+    for v in (0, 10, 20, 30):
+        out.append(f'<text x="{num(X(v))}" y="{bottom + 20}" text-anchor="middle" font-size="13.5" class="t-mut">{v}%</text>')
+    for gi, (label, a, b) in enumerate(BUFFER):
+        gy = top + gi * step
+        out.append(f'<text x="{x0 + 6}" y="{gy + 14}" font-size="13.5" class="t-mut">{label}</text>')
+        for k, v in enumerate((a, b)):
+            y, w = gy + 22 + k * (bh + gap), X(v) - x0
+            if w > 4:
+                d = (f"M{x0} {y}H{num(x0 + w - 4)}Q{num(x0 + w)} {y} {num(x0 + w)} {y + 4}V{y + bh - 4}"
+                     f"Q{num(x0 + w)} {y + bh} {num(x0 + w - 4)} {y + bh}H{x0}Z")
+            else:  # a zero value still gets a visible 2-unit stub on the axis
+                d = f"M{x0} {y}H{x0 + 2}V{y + bh}H{x0}Z"
+                w = 2
+            out.append(f'<path class="bar {C[k]}" d="{d}"><title>{label}, {N[k]}: {v:.1f}% hit ratio</title></path>')
+            out.append(f'<text x="{num(x0 + w + 6)}" y="{num(y + bh / 2 + 5)}" font-size="13.5" font-weight="600" class="t-ink">{v:.1f}%</text>')
+    return "\n        ".join(out)
+
+
+# Booking, present only when CALCOM is set: links to the calendar on contact.html, and the calendar.
+BOOK_LINK = '<a href="{up}contact.html#book">Book a call</a>' if CAL_URL else ""
+# The inline calendar. Its height is set per breakpoint in site.css, so the space is reserved before
+# the frame loads. The plain link is the fallback if the frame is blocked.
+BOOK_SECTION = f"""
+<section class="sec" aria-labelledby="book">
+  {lead("Book a call", "h2", "book")}
+  <div class="cal-frame"><iframe src="{escape(CAL_FRAME or "")}" title="Book a call with Pranav H Nair: choose a date and time" loading="lazy" data-cal sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"></iframe></div>
+  <p class="more"><a href="{CAL_URL}">Open the booking page</a></p>
+</section>
+""" if CAL_URL else ""
 
 
 # ---------------------------------------------------------------- HOME
@@ -423,7 +475,7 @@ EPIC = case_head("EPIC", "An IT ticketing platform for EPL Limited's staff, buil
 <section class="sec">
   <h2 class="lead">Architecture</h2>
   <figure class="fig">
-    <svg class="diagram" viewBox="0 0 440 404" width="440" height="404" role="img" aria-labelledby="arch-t">
+    <svg class="diagram v-wide" viewBox="0 0 440 404" width="440" height="404" role="img" aria-labelledby="arch-t">
       <title id="arch-t">EPIC's architecture. Staff use a React web app or Microsoft Teams and sign in through Microsoft Entra ID. Requests pass through Nginx to a FastAPI service on Gunicorn with role checks, an SLA engine and an insert-only audit log, which stores data in Microsoft SQL Server on EPL's own servers.</title>
       <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="d-arrowhead"/></marker></defs>
       <rect x="20" y="20" width="180" height="56" class="d-box"/>
@@ -454,6 +506,41 @@ EPIC = case_head("EPIC", "An IT ticketing platform for EPL Limited's staff, buil
       <path d="M100 352V384A120 11 0 0 0 340 384V352" class="d-box"/>
       <ellipse cx="220" cy="352" rx="120" ry="11" class="d-cell"/>
       <text x="220" y="381" text-anchor="middle" font-size="12.5" font-weight="700" class="t-ink">Microsoft SQL Server, on-premises</text>
+    </svg>
+    <svg class="diagram v-tall" viewBox="0 0 300 510" width="300" height="510" role="img" aria-labelledby="arch-tall-t">
+      <title id="arch-tall-t">EPIC's architecture. Staff use a React web app or Microsoft Teams and sign in through Microsoft Entra ID. Requests pass through Nginx to a FastAPI service on Gunicorn with role checks, an SLA engine and an insert-only audit log, which stores data in Microsoft SQL Server on EPL's own servers.</title>
+      <defs><marker id="arch-tall-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="d-arrowhead"/></marker></defs>
+      <rect x="8" y="8" width="126" height="84" class="d-box"/>
+      <text x="71" y="38" text-anchor="middle" font-size="15.5" font-weight="700" class="t-ink">Staff</text>
+      <text x="71" y="60" text-anchor="middle" font-size="13.5" class="t-mut">React web app,</text>
+      <text x="71" y="78" text-anchor="middle" font-size="13.5" class="t-mut">Teams</text>
+      <rect x="166" y="8" width="126" height="84" class="d-box"/>
+      <text x="229" y="32" text-anchor="middle" font-size="15.5" font-weight="700" class="t-ink">Microsoft</text>
+      <text x="229" y="51" text-anchor="middle" font-size="15.5" font-weight="700" class="t-ink">Entra ID</text>
+      <text x="229" y="76" text-anchor="middle" font-size="13.5" class="t-mut">Sign-in over OIDC</text>
+      <path d="M136 50H164" class="d-line" marker-end="url(#arch-tall-ah)" marker-start="url(#arch-tall-ah)"/>
+      <path d="M71 92V120" class="d-line" marker-end="url(#arch-tall-ah)"/>
+      <rect x="8" y="124" width="284" height="56" class="d-solid"/>
+      <text x="22" y="148" font-size="15.5" font-weight="700" class="t-on">Nginx</text>
+      <text x="22" y="168" font-size="13.5" class="t-on-mut">TLS termination, reverse proxy</text>
+      <path d="M150 180V206" class="d-line" marker-end="url(#arch-tall-ah)"/>
+      <rect x="8" y="210" width="284" height="192" class="d-frame"/>
+      <text x="22" y="236" font-size="15.5" font-weight="700" class="t-ink">FastAPI on Gunicorn</text>
+      <text x="22" y="256" font-size="13.5" class="t-mut">JWT sessions</text>
+      <rect x="22" y="268" width="256" height="36" class="d-cell"/>
+      <text x="34" y="291" font-size="13.5" font-weight="700" class="t-ink">Role checks</text>
+      <text x="266" y="291" text-anchor="end" font-size="13.5" class="t-mut">4 roles</text>
+      <rect x="22" y="312" width="256" height="36" class="d-cell"/>
+      <text x="34" y="335" font-size="13.5" font-weight="700" class="t-ink">SLA engine</text>
+      <text x="266" y="335" text-anchor="end" font-size="13.5" class="t-mut">business hours</text>
+      <rect x="22" y="356" width="256" height="36" class="d-accent"/>
+      <text x="34" y="379" font-size="13.5" font-weight="700" class="t-ink">Audit log</text>
+      <text x="266" y="379" text-anchor="end" font-size="13.5" class="t-mut">insert-only</text>
+      <path d="M150 402V428" class="d-line" marker-end="url(#arch-tall-ah)"/>
+      <path d="M30 442V488A120 11 0 0 0 270 488V442" class="d-box"/>
+      <ellipse cx="150" cy="442" rx="120" ry="11" class="d-cell"/>
+      <text x="150" y="472" text-anchor="middle" font-size="13.5" font-weight="700" class="t-ink">Microsoft SQL Server,</text>
+      <text x="150" y="490" text-anchor="middle" font-size="13.5" font-weight="700" class="t-ink">on-premises</text>
     </svg>
     <figcaption>A request's path from sign-in to the database.</figcaption>
   </figure>
@@ -493,8 +580,11 @@ TOYDB = case_head("Buffer management and indexing for toyDB", "Three additions t
   <h2 class="lead">Buffer hit ratio</h2>
   <figure class="fig">
     <div class="legend" aria-hidden="true"><span class="k-lru">LRU</span><span class="k-mru">MRU</span></div>
-    <svg class="chart" viewBox="0 0 520 240" role="img" aria-labelledby="bc-t"><title id="bc-t">Buffer hit ratio by access pattern. Uniform: LRU 10.0 percent, MRU 9.7 percent. Hot and cold: LRU 30.7 percent, MRU 12.4 percent. Sequential scan: LRU 0 percent, MRU 9.0 percent.</title>
+    <svg class="chart v-wide" viewBox="0 0 520 240" role="img" aria-labelledby="bc-t"><title id="bc-t"><!--BC-TITLE--></title>
         <!--CHART-->
+    </svg>
+    <svg class="chart v-tall" viewBox="0 0 300 284" width="300" height="284" role="img" aria-labelledby="bc-tt"><title id="bc-tt"><!--BC-TITLE--></title>
+        <!--CHART-TALL-->
     </svg>
     <figcaption>A 100-frame pool over a 1,000-page file, half reads and half writes. LRU wins when a small set of pages is hot. On repeated sequential scans larger than the pool, LRU evicts each page just before it is needed again, and MRU keeps some.</figcaption>
   </figure>
@@ -520,7 +610,8 @@ TOYDB = case_head("Buffer management and indexing for toyDB", "Three additions t
   <h2 class="lead">Slotted pages against fixed slots</h2>
   <p>Slotted pages stored all 17,813 records at 95.0% space utilization. Fixed 100-byte slots reached 95.7% only by cutting 5,749 records short, and the smallest fixed size that cut none, 110 bytes, fell to 86.8%.</p>
 </section>
-""".replace("<!--CHART-->", buffer_chart()) + pager(("epic.html", "EPIC"), ("mod-u-go.html", "MOD-U-GO"))
+""".replace("<!--CHART-->", buffer_chart()).replace("<!--CHART-TALL-->", buffer_chart_tall()).replace(
+    "<!--BC-TITLE-->", BUFFER_TITLE) + pager(("epic.html", "EPIC"), ("mod-u-go.html", "MOD-U-GO"))
 
 # ---------------------------------------------------------------- MOD-U-GO
 MUG = case_head("MOD-U-GO", "An online exam platform. Teachers create exams, students take them in the browser, and the platform watches for cheating while it grades.",
@@ -624,8 +715,12 @@ CONTACT = f"""
 <section class="sec first">
   {lead("Contact", "h1")}
   <p>Internships, freelance work, or a look at your business's email setup. Write to me, and I usually reply within a day.</p>
+</section>
+{BOOK_SECTION}
+<section class="sec" aria-labelledby="write">
+  {lead("Or write" if CAL_URL else "Write", "h2", "write")}
   <p class="bigmail"><a href="mailto:{EMAIL}">{EMAIL}</a></p>
-{BOOK_LINE}  <p class="copy-line" hidden><button type="button" class="kbd" data-copy="{EMAIL}">copy address</button> <span class="copied mono" role="status"></span></p>
+  <p class="copy-line" hidden><button type="button" class="kbd" data-copy="{EMAIL}">copy address</button> <span class="copied mono" role="status"></span></p>
   <p class="links"><a href="{LINKEDIN}">LinkedIn</a><a href="{GITHUB}">GitHub</a></p>
 </section>
 
@@ -805,21 +900,31 @@ def file_size(name):
     return f", {math.ceil(f.stat().st_size / 1024)} KB" if f.exists() else ""
 
 
-def sample_chart():
+# The dashboard chart in two layouts drawn from the same data: wide from 641 px and in print, and
+# tall (a narrower viewBox with larger type) on phones, where the smallest label is 13.5 units, so
+# about 10.4 px on a 320 px screen. site.css shows one or the other.
+SAMPLE_CHART = {
+    "wide": dict(x0=44, x1=548, y0=230, yt=40, fs=11, fe=11.5, dy=4),
+    "tall": dict(x0=48, x1=288, y0=252, yt=48, fs=13.5, fe=13.5, dy=5),
+}
+
+
+def sample_chart(layout="wide"):
     days = SAMPLE["days"]
-    x0, x1, y0, yt = 44, 548, 230, 40
+    c = SAMPLE_CHART[layout]
+    x0, x1, y0, yt, fs, fe = c["x0"], c["x1"], c["y0"], c["yt"], num(c["fs"]), num(c["fe"])
     n = len(days)
     X = lambda d: x0 + 12 + (d - 1) * (x1 - x0 - 24) / (n - 1)
     Y = lambda v: y0 - v / 100 * (y0 - yt)
     out = []
     for v in (0, 25, 50, 75, 100):
         out.append(f'<line x1="{x0}" x2="{x1}" y1="{num(Y(v))}" y2="{num(Y(v))}" class="{"grid" if v else "base"}"/>')
-        out.append(f'<text x="{x0 - 8}" y="{num(Y(v) + 4)}" text-anchor="end" font-size="11" class="t-mut">{v}%</text>')
+        out.append(f'<text x="{x0 - 8}" y="{num(Y(v) + c["dy"])}" text-anchor="end" font-size="{fs}" class="t-mut">{v}%</text>')
     for d in (1, 5, 10, 15, n):
-        out.append(f'<text x="{num(X(d))}" y="{y0 + 20}" text-anchor="middle" font-size="11" class="t-mut">day {d}</text>')
+        out.append(f'<text x="{num(X(d))}" y="{y0 + 20}" text-anchor="middle" font-size="{fs}" class="t-mut">day {d}</text>')
     e = SAMPLE["timeline"]["enforcement_day"]
     out.append(f'<line x1="{num(X(e))}" x2="{num(X(e))}" y1="{yt - 22}" y2="{y0}" class="enforce"/>')
-    out.append(f'<text x="{num(X(e) - 6)}" y="{yt - 14}" text-anchor="end" font-size="11.5" font-weight="600" class="t-ink">p=quarantine from day {e}</text>')
+    out.append(f'<text x="{num(X(e) - 6)}" y="{yt - 14}" text-anchor="end" font-size="{fe}" font-weight="600" class="t-ink">p=quarantine from day {e}</text>')
     pts = " ".join(f"{num(X(d['day']))},{num(Y(d['share_pass']))}" for d in days)
     out.append(f'<polyline points="{pts}" class="series"/>')
     for d in days:
@@ -954,8 +1059,11 @@ SAMPLE_DASHBOARD = f"""
 <section class="sec">
   {lead("Share of mail passing DMARC, by day")}
   <figure class="fig">
-    <svg class="chart" viewBox="0 0 560 264" role="img" aria-labelledby="dm-t"><title id="dm-t">{chart_summary()}</title>
-        {sample_chart()}
+    <svg class="chart v-wide" viewBox="0 0 560 264" role="img" aria-labelledby="dm-t"><title id="dm-t">{chart_summary()}</title>
+        {sample_chart("wide")}
+    </svg>
+    <svg class="chart v-tall" viewBox="0 0 300 288" width="300" height="288" role="img" aria-labelledby="dm-tt"><title id="dm-tt">{chart_summary()}</title>
+        {sample_chart("tall")}
     </svg>
     <figcaption>Each point is one day of reports. The deep dip on day 4 is the newsletter, sent just before Mailchimp's DKIM records went live. The dips on days 6 and 13 are Sundays, when little real mail went out, so a few forged messages made up a large share. Hover over a point for that day's figures.</figcaption>
   </figure>
@@ -987,7 +1095,7 @@ for _p in POSTS:
 page("security.html", "security", "Email security | Pranav H Nair", "Check your domain's SPF, DKIM and DMARC for free, and get them fixed for a flat fee of 2,999 rupees.", SECURITY)
 page("security/sample/index.html", "security", "Sample email security report | Pranav H Nair", "A complete sample of the email security deliverable, for a fictional business: the report, the records spreadsheet and a DMARC dashboard.", SAMPLE_INDEX)
 page("security/sample/dashboard.html", "security", "Sample DMARC dashboard | Pranav H Nair", "Three weeks of DMARC reports for a fictional business, from setup to enforcement.", SAMPLE_DASHBOARD)
-page("contact.html", "contact", "Contact | Pranav H Nair", "Contact Pranav H Nair about internships, projects or email security.", CONTACT)
+page("contact.html", "contact", "Contact | Pranav H Nair", "Contact Pranav H Nair about internships, projects or email security.", CONTACT, csp=CSP_CONTACT)
 page("404.html", None, "Page not found | Pranav H Nair", "This page doesn't exist.", NOT_FOUND, not_found=True)
 
 write(ROOT / "writing" / "feed.xml", atom_feed())

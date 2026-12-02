@@ -1,6 +1,7 @@
-"""Checks the Cal.com booking link: with CALCOM set in build.py, the email security page,
-the contact page and the Ctrl K menu on every page link to the booking page; with it
-unset, no page mentions Cal.com at all, so an unset username never ships a broken link.
+"""Checks Cal.com booking: with CALCOM set in build.py to a https://cal.com/ URL, contact.html shows
+the booking calendar in an iframe, with a plain link under it, and only contact.html's CSP allows
+framing Cal.com; the email security page and the Ctrl K menu on every page link to contact.html#book.
+With CALCOM unset, no page mentions Cal.com, frames anything or links to #book.
 
 It copies the site to a temporary folder, sets CALCOM there, and builds the copy.
 Run: python -m unittest discover -s tests -p "test_*.py"
@@ -14,8 +15,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-USER = "zqxv-test-user"
-URL = f"https://cal.com/{USER}"
+URL = "https://cal.com/zqxv-test-user/call"
 
 
 def pages(site):
@@ -36,22 +36,45 @@ class BookingTest(unittest.TestCase):
         subprocess.run([sys.executable, "build.py"], cwd=site, check=True, capture_output=True)
         return pages(site)
 
-    def test_link_appears_where_clients_look(self):
-        built = self.build(f'"{USER}"')
-        link = f'<a href="{URL}">'
-        self.assertIn(link + "Book a call</a>", built["security.html"])
-        self.assertIn(link + "book a call</a>", built["contact.html"])
+    def test_calendar_and_links_with_a_url(self):
+        built = self.build(f'"{URL}"')
+        contact = built["contact.html"]
+        # the calendar sits on contact.html, under a "Book a call" heading, with the plain link as a fallback
+        self.assertIn('<h2 class="lead" id="book">Book a call</h2>', contact)
+        self.assertRegex(contact, r'<iframe src="' + re.escape(URL + "?layout=month_view") + r'" title="[^"]+" loading="lazy" data-cal sandbox="[^"]+"></iframe>')
+        self.assertIn(f'<a href="{URL}">Open the booking page</a>', contact)
+        self.assertLess(contact.index('id="book"'), contact.index('id="write"'))
+        self.assertIn('<h2 class="lead" id="write">Or write</h2>', contact)
+        # Security and the Ctrl K menu go to the calendar, not to Cal.com
+        self.assertIn('<a href="contact.html#book">Book a call</a>', built["security.html"])
         for name, html in built.items():
             menu = html[html.index('<dialog class="cmdk"'):]
-            self.assertIn(f'<a href="{URL}" data-k=', menu, name)
+            self.assertRegex(menu, r'<a href="(\.\./|/)*contact\.html#book" data-k="[^"]*">Book a call</a>', name)
+            self.assertNotIn(f'<a href="{URL}"', menu, name)
+        # only contact.html may frame anything, and only Cal.com
+        for name, html in built.items():
+            csp = re.search(r'Content-Security-Policy" content="([^"]+)"', html).group(1)
+            if name == "contact.html":
+                self.assertTrue(csp.endswith("; frame-src https://cal.com"), csp)
+            else:
+                self.assertNotIn("frame-src", csp, name)
+                self.assertNotIn("<iframe", html, name)
 
     def test_unset_leaves_no_trace(self):
         for name, html in self.build("None").items():
             self.assertNotIn("cal.com", html.lower(), name)
+            self.assertNotIn("frame-src", html, name)
+            self.assertNotIn("<iframe", html, name)
+            self.assertNotIn("#book", html, name)
+        self.assertIn('<h2 class="lead" id="write">Write</h2>', self.build("None")["contact.html"])
 
     def test_bad_value_stops_the_build(self):
-        with self.assertRaises(subprocess.CalledProcessError):
-            self.build('"https://cal.com/someone"')
+        for bad in ('"https://evil.example/someone"', '"cal.com/someone"', '"https://cal.com/a/b/c"', '"http://cal.com/someone"'):
+            with self.subTest(bad=bad), self.assertRaises(subprocess.CalledProcessError):
+                self.build(bad)
+
+    def test_live_value_is_the_booking_page(self):
+        self.assertRegex((ROOT / "build.py").read_text(encoding="utf-8"), r'(?m)^CALCOM = "https://cal\.com/pranavhnair/call"$')
 
 
 if __name__ == "__main__":

@@ -93,7 +93,9 @@ Values specific to an account, such as DKIM keys and the Zoho Invoice and Mailch
 
 ## Booking a call
 
-Set `CALCOM` in `build.py` to your Cal.com username (or `username/event`). The email security page, the contact page and the Ctrl K menu then link to `https://cal.com/<CALCOM>`. It is a plain link out, not an embed, so the CSP is unchanged. With `CALCOM = None` no booking link appears anywhere; `tests/test_booking.py` checks both cases.
+`CALCOM` in `build.py` is the booking page's full URL, `https://cal.com/<username>` or `https://cal.com/<username>/<event>`; the build rejects anything else. `contact.html` shows the booking calendar under a "Book a call" heading, in a plain `<iframe>` with no Cal.com script, and a plain "Open the booking page" link under it in case the frame is blocked. The email security page and the Ctrl K menu link to `contact.html#book`. With `CALCOM = None` there is no calendar, no booking link and no `frame-src`; `tests/test_booking.py` checks both cases.
+
+The frame loads Cal.com's normal booking page with `?layout=month_view`. Cal.com's `/embed` route is not used: it keeps the page hidden until its own embed script answers. Cal.com shows the month and the day's times side by side only when the frame is at least 769 px wide inside; narrower, it stacks them in its phone layout whatever layout is asked for. So on screens 848 px and wider the calendar breaks out of the 688 px text column, centred, to 800 px (848 to 1,007 px screens) or 960 px (1,008 px and up), and below 848 px it fills the column. The frame follows the visitor's system theme by itself; when the visitor picks the other theme with the switch, `site.js` adds `theme=` to the frame's address, which reloads it in that theme. Its height is fixed per breakpoint in `site.css` so the space is reserved and nothing shifts as it loads: 740 and 712 px side by side, the frame's whole page with no scrollbar and a little to spare; 980, 920, 784 and 700 px stacked, each fitting a six-week month at the widest frame in its range. The frame is sandboxed to what booking needs: scripts, its own origin, forms and pop-ups, but not navigating this page.
 
 ## Enquiry emails
 
@@ -147,6 +149,8 @@ manifest-src 'self'; base-uri 'none'; form-action 'none'
 ```
 
 No inline style is allowed, and no inline script except the hashed theme script. The only outside hosts a page may contact are the two DNS resolvers and GoatCounter, which serves its counting script from `gc.zgo.at` and receives page views at `pranavnair.goatcounter.com/count` (see [Privacy](#privacy)). That script is a pinned version (`count.v5.js`) loaded with Subresource Integrity, and the CSP allows that one file rather than the whole host, so a change to it on GoatCounter's side cannot run on this site. `tests/check_site.py` fails if a third-party script lacks `integrity` or is allowed by host. `connect-src` also allows the site's own origin, so tools that read files such as `robots.txt` from inside the page can do so. DNS answers are inserted with `textContent`, never as HTML. DNS requests are sent without cookies or a referrer.
+
+`contact.html` adds one directive to this policy, `frame-src https://cal.com`, so it can show the booking calendar. No other page may frame anything, and `tests/check_site.py` fails if one does, or if `contact.html` allows more than the origins its iframes load.
 
 `frame-ancestors` cannot be set from a `<meta>` tag, so the site can technically be framed. It has no signed-in state or sensitive actions, so this has no practical impact.
 

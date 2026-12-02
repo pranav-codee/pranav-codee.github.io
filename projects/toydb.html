@@ -59,7 +59,7 @@
   <h2 class="lead">Buffer hit ratio</h2>
   <figure class="fig">
     <div class="legend" aria-hidden="true"><span class="k-lru">LRU</span><span class="k-mru">MRU</span></div>
-    <svg class="chart" viewBox="0 0 520 240" role="img" aria-labelledby="bc-t"><title id="bc-t">Buffer hit ratio by access pattern. Uniform: LRU 10.0 percent, MRU 9.7 percent. Hot and cold: LRU 30.7 percent, MRU 12.4 percent. Sequential scan: LRU 0 percent, MRU 9.0 percent.</title>
+    <svg class="chart v-wide" viewBox="0 0 520 240" role="img" aria-labelledby="bc-t"><title id="bc-t">Buffer hit ratio by access pattern. Uniform: LRU 10.0 percent, MRU 9.7 percent. Hot and cold: LRU 30.7 percent, MRU 12.4 percent. Sequential scan: LRU 0 percent, MRU 9.0 percent.</title>
         <line x1="44" x2="512" y1="196" y2="196" class="base"/>
         <text x="36" y="200" text-anchor="end" font-size="11" class="t-mut">0%</text>
         <line x1="44" x2="512" y1="147.43" y2="147.43" class="grid"/>
@@ -83,6 +83,37 @@
         <path class="bar mru" d="M430 196V156.29Q430 152.29 434 152.29H470Q474 152.29 474 156.29V196Z"><title>Sequential scan, MRU: 9.0% hit ratio</title></path>
         <text x="452" y="145.29" text-anchor="middle" font-size="11.5" font-weight="600" class="t-ink">9.0%</text>
         <text x="429" y="218" text-anchor="middle" font-size="12" class="t-mut">Sequential scan</text>
+    </svg>
+    <svg class="chart v-tall" viewBox="0 0 300 284" width="300" height="284" role="img" aria-labelledby="bc-tt"><title id="bc-tt">Buffer hit ratio by access pattern. Uniform: LRU 10.0 percent, MRU 9.7 percent. Hot and cold: LRU 30.7 percent, MRU 12.4 percent. Sequential scan: LRU 0 percent, MRU 9.0 percent.</title>
+        <line x1="79.71" x2="79.71" y1="26" y2="84" class="grid"/>
+        <line x1="79.71" x2="79.71" y1="112" y2="170" class="grid"/>
+        <line x1="79.71" x2="79.71" y1="198" y2="256" class="grid"/>
+        <line x1="145.43" x2="145.43" y1="26" y2="84" class="grid"/>
+        <line x1="145.43" x2="145.43" y1="112" y2="170" class="grid"/>
+        <line x1="145.43" x2="145.43" y1="198" y2="256" class="grid"/>
+        <line x1="211.14" x2="211.14" y1="26" y2="84" class="grid"/>
+        <line x1="211.14" x2="211.14" y1="112" y2="170" class="grid"/>
+        <line x1="211.14" x2="211.14" y1="198" y2="256" class="grid"/>
+        <line x1="14" x2="14" y1="26" y2="256" class="base"/>
+        <text x="14" y="276" text-anchor="middle" font-size="13.5" class="t-mut">0%</text>
+        <text x="79.71" y="276" text-anchor="middle" font-size="13.5" class="t-mut">10%</text>
+        <text x="145.43" y="276" text-anchor="middle" font-size="13.5" class="t-mut">20%</text>
+        <text x="211.14" y="276" text-anchor="middle" font-size="13.5" class="t-mut">30%</text>
+        <text x="20" y="22" font-size="13.5" class="t-mut">Uniform</text>
+        <path class="bar lru" d="M14 30H75.65Q79.65 30 79.65 34V50Q79.65 54 75.65 54H14Z"><title>Uniform, LRU: 10.0% hit ratio</title></path>
+        <text x="85.65" y="47" font-size="13.5" font-weight="600" class="t-ink">10.0%</text>
+        <path class="bar mru" d="M14 56H73.55Q77.55 56 77.55 60V76Q77.55 80 73.55 80H14Z"><title>Uniform, MRU: 9.7% hit ratio</title></path>
+        <text x="83.55" y="73" font-size="13.5" font-weight="600" class="t-ink">9.7%</text>
+        <text x="20" y="108" font-size="13.5" class="t-mut">Hot and cold</text>
+        <path class="bar lru" d="M14 116H211.74Q215.74 116 215.74 120V136Q215.74 140 211.74 140H14Z"><title>Hot and cold, LRU: 30.7% hit ratio</title></path>
+        <text x="221.74" y="133" font-size="13.5" font-weight="600" class="t-ink">30.7%</text>
+        <path class="bar mru" d="M14 142H91.68Q95.68 142 95.68 146V162Q95.68 166 91.68 166H14Z"><title>Hot and cold, MRU: 12.4% hit ratio</title></path>
+        <text x="101.68" y="159" font-size="13.5" font-weight="600" class="t-ink">12.4%</text>
+        <text x="20" y="194" font-size="13.5" class="t-mut">Sequential scan</text>
+        <path class="bar lru" d="M14 202H16V226H14Z"><title>Sequential scan, LRU: 0.0% hit ratio</title></path>
+        <text x="22" y="219" font-size="13.5" font-weight="600" class="t-ink">0.0%</text>
+        <path class="bar mru" d="M14 228H69.14Q73.14 228 73.14 232V248Q73.14 252 69.14 252H14Z"><title>Sequential scan, MRU: 9.0% hit ratio</title></path>
+        <text x="79.14" y="245" font-size="13.5" font-weight="600" class="t-ink">9.0%</text>
     </svg>
     <figcaption>A 100-frame pool over a 1,000-page file, half reads and half writes. LRU wins when a small set of pages is hot. On repeated sequential scans larger than the pool, LRU evicts each page just before it is needed again, and MRU keeps some.</figcaption>
   </figure>
@@ -119,6 +150,6 @@
   </div>
   <div class="foot-base"><span>© 2026 Pranav H Nair</span><a href="https://github.com/pranav-codee/pranav-codee.github.io">Site source</a></div>
 </footer>
-<dialog class="cmdk" id="cmdk" aria-label="Go to a page or run an action"><input id="cmdk-q" type="text" placeholder="Go to, or type a command" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="cmdk-list" aria-autocomplete="list" aria-label="Search pages and actions"><!-- [html-validate-disable-next prefer-native-element: a listbox of links is the right pattern for a command menu] --><ul id="cmdk-list" role="listbox" aria-label="Results"><li><a href="../index.html" data-k="start">Home</a></li><li><a href="../projects.html" data-k="projects">Work</a></li><li><a href="../projects/epic.html" data-k="ticketing internship epl">EPIC</a></li><li><a href="../projects/toydb.html" data-k="database b+ tree">toyDB buffer management and indexing</a></li><li><a href="../projects/mod-u-go.html" data-k="exam proctoring">MOD-U-GO</a></li><li><a href="../security.html" data-k="spf dkim dmarc pricing">Email security</a></li><li><a href="../security.html#check" data-k="dns checker">Check a domain</a></li><li><a href="../security/sample/index.html" data-k="example deliverable pdf excel">Sample report</a></li><li><a href="../security/sample/dashboard.html" data-k="chart reports">Sample DMARC dashboard</a></li><li><a href="../writing/index.html" data-k="blog posts articles">Writing</a></li><li><a href="../writing/why-your-invoices-land-in-spam.html" data-k="post article">Why your invoices land in spam</a></li><li><a href="../contact.html" data-k="email hire">Contact</a></li><li><a href="https://github.com/pranav-codee" data-k="code source">GitHub</a></li><li><a href="https://www.linkedin.com/in/pranav-nair-657518313" data-k="profile">LinkedIn</a></li><li><button type="button" data-action="theme" data-k="dark light mode">Switch theme</button></li><li><button type="button" data-action="copy-email" data-k="mail address">Copy email address</button></li></ul><p class="cmdk-empty" id="cmdk-empty" hidden>Nothing matches.</p><p class="cmdk-hint mono">Enter to open, Esc to close</p></dialog>
+<dialog class="cmdk" id="cmdk" aria-label="Go to a page or run an action"><input id="cmdk-q" type="text" placeholder="Go to, or type a command" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="cmdk-list" aria-autocomplete="list" aria-label="Search pages and actions"><!-- [html-validate-disable-next prefer-native-element: a listbox of links is the right pattern for a command menu] --><ul id="cmdk-list" role="listbox" aria-label="Results"><li><a href="../index.html" data-k="start">Home</a></li><li><a href="../projects.html" data-k="projects">Work</a></li><li><a href="../projects/epic.html" data-k="ticketing internship epl">EPIC</a></li><li><a href="../projects/toydb.html" data-k="database b+ tree">toyDB buffer management and indexing</a></li><li><a href="../projects/mod-u-go.html" data-k="exam proctoring">MOD-U-GO</a></li><li><a href="../security.html" data-k="spf dkim dmarc pricing">Email security</a></li><li><a href="../security.html#check" data-k="dns checker">Check a domain</a></li><li><a href="../security/sample/index.html" data-k="example deliverable pdf excel">Sample report</a></li><li><a href="../security/sample/dashboard.html" data-k="chart reports">Sample DMARC dashboard</a></li><li><a href="../writing/index.html" data-k="blog posts articles">Writing</a></li><li><a href="../writing/why-your-invoices-land-in-spam.html" data-k="post article">Why your invoices land in spam</a></li><li><a href="../contact.html#book" data-k="calendar meeting schedule appointment cal.com">Book a call</a></li><li><a href="../contact.html" data-k="email hire">Contact</a></li><li><a href="https://github.com/pranav-codee" data-k="code source">GitHub</a></li><li><a href="https://www.linkedin.com/in/pranav-nair-657518313" data-k="profile">LinkedIn</a></li><li><button type="button" data-action="theme" data-k="dark light mode">Switch theme</button></li><li><button type="button" data-action="copy-email" data-k="mail address">Copy email address</button></li></ul><p class="cmdk-empty" id="cmdk-empty" hidden>Nothing matches.</p><p class="cmdk-hint mono">Enter to open, Esc to close</p></dialog>
 </body>
 </html>

@@ -101,7 +101,7 @@ main.col{padding-top:4.5rem;padding-bottom:2rem}
 /* Links that stand on their own get a hit area at least 24 px tall (WCAG 2.5.8). Vertical padding on an
    inline box grows what a tap can hit without changing the line height, so nothing moves. clone repeats
    it on every line of a link that wraps. */
-.more a,.crumb a,.bigmail a,.row-title a,.meta a,.files a{padding:.25rem 0;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.more a,.crumb a,.bigmail a,.book a,.row-title a,.meta a,.files a{padding:.25rem 0;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 
 /* ---------- intro ---------- */
 .intro .id{margin-bottom:2rem}
@@ -305,6 +305,21 @@ main.col{padding-top:4.5rem;padding-bottom:2rem}
 
 /* ---------- contact ---------- */
 .bigmail{font-size:clamp(1.3rem,4.5vw,1.75rem);font-weight:600;margin:1.75rem 0 .5rem;overflow-wrap:anywhere}
+/* The Cal.com booking calendar on contact.html. A fixed height reserves the space before the frame loads,
+   so nothing shifts. Each height was measured in Chrome for a six-week month.
+   Up to 847 px the frame fills the column, and Cal.com uses its stacked phone layout: each height fits the
+   month at the widest frame in its range (688, 592, 432 and 312 px) plus 16 px, and the day's times
+   scroll inside the frame below it.
+   From 848 px the frame breaks out of the 688 px column, centred, to 800 and then 960 px wide, because
+   Cal.com puts the month and the times side by side only when the frame is at least 769 px wide inside.
+   Those heights fit the frame's whole page with no scrollbar (it needs 696 and about 726 px inside), with about
+   12 px to spare for font differences, plus the 2 px border. Any less and Chrome shows an empty scrollbar. */
+.cal-frame iframe{display:block;width:100%;height:980px;border:1px solid var(--rule-soft);border-radius:10px;background:var(--card)}
+@media (max-width:640px){.cal-frame iframe{height:920px}}
+@media (max-width:480px){.cal-frame iframe{height:784px}}
+@media (max-width:360px){.cal-frame iframe{height:700px}}
+@media (min-width:848px){.cal-frame{width:800px;margin-left:calc((100% - 800px) / 2)} .cal-frame iframe{height:712px}}
+@media (min-width:1008px){.cal-frame{width:960px;margin-left:calc((100% - 960px) / 2)} .cal-frame iframe{height:740px}}
 .copy-line{margin:0}
 .copied{margin-left:.5rem;color:var(--ok)}
 
@@ -354,7 +369,7 @@ main.col{padding-top:4.5rem;padding-bottom:2rem}
   .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
   .stats dd{font-size:1.4rem}
   .fig svg.v-wide{display:none}
-  .fig svg.v-tall{display:block;max-width:26rem;margin:0 auto}
+  .fig svg.v-tall{display:block;max-width:26rem;max-height:none;margin:0 auto}
   .rows.thumbs .row{grid-template-columns:minmax(0,1fr)}
   .rows.thumbs .row-thumb{grid-column:1;grid-row:auto;max-width:14rem;margin:0 0 .9rem}
   .timeline{grid-template-columns:minmax(0,1fr);gap:1.1rem}

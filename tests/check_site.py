@@ -139,9 +139,32 @@ for p, pg in parsed.items():
         if u.fragment and target.suffix == ".html" and u.fragment not in parsed[target].ids:
             errors.append(f"{rel}: #{u.fragment} not found in {target.relative_to(ROOT)}")
 
-csps = {re.search(r'http-equiv="Content-Security-Policy" content="([^"]+)"', p.read_text()).group(1) for p in PAGES}
-if len(csps) != 1:
-    errors.append("pages carry different CSPs")
+# Every page carries the same policy, except that contact.html may add a frame-src for the booking
+# calendar, and only for the origins its iframes load. No other page may frame anything.
+csp_of = {p.relative_to(ROOT).as_posix(): re.search(r'http-equiv="Content-Security-Policy" content="([^"]+)"', p.read_text()).group(1)
+          for p in PAGES}
+base_csp = csp_of["index.html"]
+if "frame-src" in base_csp:
+    errors.append("the site-wide CSP must not have frame-src")
+for rel, csp in csp_of.items():
+    frames = [a for t, a in parsed[ROOT / rel].tags if t == "iframe"]
+    if rel != "contact.html":
+        if csp != base_csp:
+            errors.append(f"{rel}: CSP differs from the site-wide policy")
+        if frames:
+            errors.append(f"{rel}: only contact.html may contain an iframe")
+        continue
+    origins = sorted({f"{urlsplit(a.get('src') or '').scheme}://{urlsplit(a.get('src') or '').netloc}" for a in frames})
+    want = base_csp + ("; frame-src " + " ".join(origins) if frames else "")
+    if csp != want:
+        errors.append(f"contact.html: CSP must be the site-wide policy plus exactly frame-src for its iframes ({want!r})")
+    for a in frames:
+        if not (a.get("title") or "").strip():
+            errors.append("contact.html: <iframe> without a title")
+        if a.get("loading") != "lazy":
+            errors.append('contact.html: <iframe> without loading="lazy"')
+        if urlsplit(a.get("src") or "").scheme != "https":
+            errors.append(f"contact.html: <iframe> src must be https: {a.get('src')}")
 
 sitemap = (ROOT / "sitemap.xml").read_text()
 for p in PAGES:

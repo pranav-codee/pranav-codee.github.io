@@ -122,7 +122,19 @@ class FiguresMatchEverywhere(unittest.TestCase):
         self.assertIn(f'<td class="num">{H["messages_seen"]:,}</td><td class="num">{H["share_passing"]}%</td>', DASH)
         for s in DATA["sources"]:
             self.assertIn(f'<td class="num">{s["messages"]:,}</td><td class="num">{s["pass_rate"]}%</td>', DASH, s["name"])
-        self.assertEqual(DASH.count('<g class="pt">'), len(DATA["days"]))
+        # The chart comes in a wide and a tall layout. Each has one point per day, and both carry
+        # exactly the same figures: the per-day tooltips and the line's point order match the data.
+        charts = re.findall(r'<svg class="chart v-(wide|tall)".*?</svg>', DASH, re.S)
+        self.assertEqual(charts, ["wide", "tall"])
+        bodies = re.findall(r'<svg class="chart v-(?:wide|tall)".*?</svg>', DASH, re.S)
+        tips = [re.findall(r'<g class="pt"><title>(.*?)</title>', b) for b in bodies]
+        for t in tips:
+            self.assertEqual(len(t), len(DATA["days"]))
+            self.assertEqual([int(re.match(r"Day (\d+),", x).group(1)) for x in t], [d["day"] for d in DATA["days"]])
+            for x, d in zip(t, DATA["days"]):
+                self.assertIn(f': {d["share_pass"]}% passed ({d["pass"]} of {d["messages"]} messages', x)
+        self.assertEqual(tips[0], tips[1])
+        self.assertEqual(len(re.findall(r'<polyline points="[^"]+" class="series"/>', DASH)), 2)
 
 
 class EveryFileIsLabelled(unittest.TestCase):

@@ -333,3 +333,17 @@ test("the head script keeps the theme logic and adds dc-wait only when motion is
   assert.deepEqual(run("purple", false), { theme: undefined, wait: true });
   assert.deepEqual(run(null, false, false), { theme: undefined, wait: false });
 });
+
+test("polylineLength measures a chart line from its points, so a hidden layout still draws in fully", () => {
+  assert.equal(S.polylineLength([]), 0);
+  assert.equal(S.polylineLength([{ x: 0, y: 0 }]), 0);
+  assert.equal(S.polylineLength([{ x: 0, y: 0 }, { x: 3, y: 4 }, { x: 3, y: 10 }]), 11);
+});
+
+test("calSrc sets or removes only the theme parameter of the booking frame", () => {
+  const base = "https://cal.com/pranavhnair/call?layout=month_view";
+  assert.equal(S.calSrc(base, "dark"), base + "&theme=dark");
+  assert.equal(S.calSrc(base + "&theme=dark", "light"), base + "&theme=light");
+  assert.equal(S.calSrc(base + "&theme=dark", null), base);
+  assert.equal(S.calSrc(base, null), base);
+});
