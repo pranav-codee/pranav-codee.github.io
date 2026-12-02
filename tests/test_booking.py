@@ -1,6 +1,7 @@
-"""Checks Cal.com booking: with CALCOM set in build.py to a https://cal.com/ URL, contact.html shows
-the booking calendar in an iframe, with a plain link under it, and only contact.html's CSP allows
-framing Cal.com; the email security page and the Ctrl K menu on every page link to contact.html#book.
+"""Checks Cal.com booking: with CALCOM set in build.py to a https://cal.com/ URL, the contact page
+(contact/index.html) shows the booking calendar in an iframe, with a plain link to the booking page in
+its heading row, and only the contact page's CSP allows framing Cal.com; the email security page and
+the Ctrl K menu on every page link to contact/#book.
 With CALCOM unset, no page mentions Cal.com, frames anything or links to #book.
 
 It copies the site to a temporary folder, sets CALCOM there, and builds the copy.
@@ -19,8 +20,10 @@ URL = "https://cal.com/zqxv-test-user/call"
 
 
 def pages(site):
-    return {p.relative_to(site).as_posix(): p.read_text(encoding="utf-8")
-            for p in site.rglob("*.html") if "node_modules" not in p.parts}
+    # Every built page, leaving out the redirect stubs at the old .html addresses.
+    out = {p.relative_to(site).as_posix(): p.read_text(encoding="utf-8")
+           for p in site.rglob("*.html") if "node_modules" not in p.parts}
+    return {k: v for k, v in out.items() if 'http-equiv="refresh"' not in v}
 
 
 class BookingTest(unittest.TestCase):
@@ -38,8 +41,8 @@ class BookingTest(unittest.TestCase):
 
     def test_calendar_and_links_with_a_url(self):
         built = self.build(f'"{URL}"')
-        contact = built["contact.html"]
-        # the calendar sits on contact.html, under a "Book a call" heading whose row carries the plain link as a
+        contact = built["contact/index.html"]
+        # the calendar sits on the contact page, under a "Book a call" heading whose row carries the plain link as a
         # fallback, above the frame, so it stays visible if Cal.com is blocked
         self.assertIn(f'<div class="lead-row"><h2 class="lead" id="book">Book a call</h2><a class="lead-link" href="{URL}">Open the booking page</a></div>', contact)
         self.assertRegex(contact, r'<iframe src="' + re.escape(URL + "?layout=month_view") + r'" title="[^"]+" loading="lazy" data-cal sandbox="[^"]+"></iframe>')
@@ -48,15 +51,15 @@ class BookingTest(unittest.TestCase):
         self.assertLess(contact.index('id="book"'), contact.index('id="write"'))
         self.assertIn('<h2 class="lead" id="write">Or write</h2>', contact)
         # Security and the Ctrl K menu go to the calendar, not to Cal.com
-        self.assertIn('<a href="contact.html#book">Book a call</a>', built["security.html"])
+        self.assertIn('<a href="../contact/#book">Book a call</a>', built["security/index.html"])
         for name, html in built.items():
             menu = html[html.index('<dialog class="cmdk"'):]
-            self.assertRegex(menu, r'<a href="(\.\./|/)*contact\.html#book" data-k="[^"]*">Book a call</a>', name)
+            self.assertRegex(menu, r'<a href="(\.\./|/)*contact/#book" data-k="[^"]*">Book a call</a>', name)
             self.assertNotIn(f'<a href="{URL}"', menu, name)
-        # only contact.html may frame anything, and only Cal.com
+        # only the contact page may frame anything, and only Cal.com
         for name, html in built.items():
             csp = re.search(r'Content-Security-Policy" content="([^"]+)"', html).group(1)
-            if name == "contact.html":
+            if name == "contact/index.html":
                 self.assertTrue(csp.endswith("; frame-src https://cal.com"), csp)
             else:
                 self.assertNotIn("frame-src", csp, name)
@@ -68,7 +71,7 @@ class BookingTest(unittest.TestCase):
             self.assertNotIn("frame-src", html, name)
             self.assertNotIn("<iframe", html, name)
             self.assertNotIn("#book", html, name)
-        self.assertIn('<h2 class="lead" id="write">Write</h2>', self.build("None")["contact.html"])
+        self.assertIn('<h2 class="lead" id="write">Write</h2>', self.build("None")["contact/index.html"])
 
     def test_bad_value_stops_the_build(self):
         for bad in ('"https://evil.example/someone"', '"cal.com/someone"', '"https://cal.com/a/b/c"', '"http://cal.com/someone"'):

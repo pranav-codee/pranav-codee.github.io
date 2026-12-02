@@ -5,9 +5,15 @@ carries the same security policy and head links, nothing is inline, the sitemap
 is complete, generated files use LF line endings, the copy has no em dashes,
 every SVG is labelled or hidden and takes its colours from site.css, and every
 image reserves its space.
+
+Pages live at folder addresses (projects/epic/ is projects/epic/index.html). Each old .html address
+is a redirect stub: a tiny page with a meta refresh to the new address, checked separately. No page
+links to a .html page or to index.html, and no canonical, Open Graph, microdata, sitemap or feed
+URL ends in .html, apart from 404.html.
 """
 import base64
 import hashlib
+import json
 import re
 import sys
 from html.parser import HTMLParser
@@ -15,8 +21,21 @@ from pathlib import Path
 from urllib.parse import urlsplit, unquote
 
 ROOT = Path(__file__).resolve().parent.parent
+SITE = "https://pranav-codee.github.io/"
 PAGES = sorted(p for p in ROOT.rglob("*.html") if "node_modules" not in p.parts)
 errors = []
+REFRESH = re.compile(r'<meta http-equiv="refresh" content="0; url=([^"]+)">')
+STUBS = {p for p in PAGES if REFRESH.search(p.read_text(encoding="utf-8"))}
+
+
+def html_path(url):
+    """True if a URL's path names a .html page other than 404.html (fragment and query ignored)."""
+    path = urlsplit(url).path
+    return path.endswith(".html") and not path.endswith("/404.html") and path != "404.html"
+
+
+def canonical_of(pg):
+    return next((a.get("href") for t, a in pg.tags if t == "link" and a.get("rel") == "canonical"), None)
 
 
 class Page(HTMLParser):
@@ -68,7 +87,7 @@ for p in PAGES:
     parsed[p] = pg
 
 # Every page must carry the same boot script, so one CSP hash covers the site.
-if len({s for pg in parsed.values() for s in pg.scripts}) > 1:
+if len({s for p, pg in parsed.items() if p not in STUBS for s in pg.scripts}) > 1:
     errors.append("the inline head script differs between pages")
 
 titles = {}
@@ -76,6 +95,33 @@ for p, pg in parsed.items():
     rel = p.relative_to(ROOT).as_posix()
     for msg in pg.inline:
         errors.append(f"{rel}: {msg} (blocked by the CSP)")
+    if pg.title in titles:
+        errors.append(f"{rel}: same <title> as {titles[pg.title]}")
+    titles[pg.title] = rel
+    if p in STUBS:
+        # A redirect stub: CSP first, no script, noindex, and a refresh, a plain link and a canonical
+        # that all name the same existing page, which is not itself a stub.
+        text = p.read_text(encoding="utf-8")
+        to = REFRESH.search(text).group(1)
+        if pg.scripts or any(t == "script" for t, a in pg.tags):
+            errors.append(f"{rel}: a redirect stub must have no script")
+        if not pg.tags or pg.tags[0][0] != "html" or pg.tags[0][1].get("lang") != "en-IN":
+            errors.append(f"{rel}: <html lang> missing")
+        if not any(a.get("http-equiv") == "Content-Security-Policy" for t, a in pg.tags[:4]):
+            errors.append(f"{rel}: CSP meta must come straight after the charset")
+        if not any(t == "meta" and a.get("name") == "robots" and a.get("content") == "noindex" for t, a in pg.tags):
+            errors.append(f"{rel}: a redirect stub must be noindex")
+        target = (p.parent / to).resolve() / "index.html"
+        if urlsplit(to).scheme or not to.endswith("/") or not target.exists():
+            errors.append(f"{rel}: redirects to {to}, which is not a page folder on this site")
+        elif target in STUBS:
+            errors.append(f"{rel}: redirects to another redirect")
+        else:
+            if [a.get("href") for t, a in pg.tags if t == "a"] != [to]:
+                errors.append(f"{rel}: its one plain link must go to {to}")
+            if canonical_of(pg) != canonical_of(parsed[target]):
+                errors.append(f"{rel}: canonical {canonical_of(pg)} is not the new page's {canonical_of(parsed[target])}")
+        continue
     csp = re.search(r'http-equiv="Content-Security-Policy" content="([^"]+)"', p.read_text()).group(1)
     for code in pg.scripts:
         digest = "sha256-" + base64.b64encode(hashlib.sha256(code.encode()).digest()).decode()
@@ -91,9 +137,16 @@ for p, pg in parsed.items():
         errors.append(f"{rel}: CSP meta must come straight after the charset")
     if not any(a.get("name") == "description" and a.get("content") for a in metas):
         errors.append(f"{rel}: no meta description")
-    if pg.title in titles:
-        errors.append(f"{rel}: same <title> as {titles[pg.title]}")
-    titles[pg.title] = rel
+    # Canonical, Open Graph, microdata and head-link URLs use the folder addresses.
+    for t, a in pg.tags:
+        urls = []
+        if t == "meta" and re.match(r"(https?:)?/|\.", a.get("content") or ""):
+            urls.append(a["content"])
+        if t == "link" or "itemprop" in a:
+            urls += [a[k] for k in ("href", "content") if a.get(k)]
+        for u in urls:
+            if html_path(u) or urlsplit(u).path.endswith("index.html"):
+                errors.append(f"{rel}: <{t}> URL {u} names a .html file; use the folder address")
     if rel != "404.html" and not any(t == "link" and a.get("rel") == "canonical" for t, a in pg.tags):
         errors.append(f"{rel}: no canonical link")
     links = {(a.get("rel"), a.get("type")) for t, a in pg.tags if t == "link"}
@@ -136,10 +189,14 @@ for p, pg in parsed.items():
         if not target.exists():
             errors.append(f"{rel}: broken link {ref}")
             continue
+        if html_path(ref) or u.path.endswith("index.html"):
+            errors.append(f"{rel}: links to {ref}; link to the page's folder address instead")
+        elif target in STUBS:
+            errors.append(f"{rel}: links to the redirect stub {ref}")
         if u.fragment and target.suffix == ".html" and u.fragment not in parsed[target].ids:
             errors.append(f"{rel}: #{u.fragment} not found in {target.relative_to(ROOT)}")
 
-# Every page carries the same policy, except that contact.html may add a frame-src for the booking
+# Every page carries the same policy, except that the contact page may add a frame-src for the booking
 # calendar, and only for the origins its iframes load. No other page may frame anything.
 csp_of = {p.relative_to(ROOT).as_posix(): re.search(r'http-equiv="Content-Security-Policy" content="([^"]+)"', p.read_text()).group(1)
           for p in PAGES}
@@ -148,30 +205,62 @@ if "frame-src" in base_csp:
     errors.append("the site-wide CSP must not have frame-src")
 for rel, csp in csp_of.items():
     frames = [a for t, a in parsed[ROOT / rel].tags if t == "iframe"]
-    if rel != "contact.html":
+    if rel != "contact/index.html":
         if csp != base_csp:
             errors.append(f"{rel}: CSP differs from the site-wide policy")
         if frames:
-            errors.append(f"{rel}: only contact.html may contain an iframe")
+            errors.append(f"{rel}: only the contact page may contain an iframe")
         continue
     origins = sorted({f"{urlsplit(a.get('src') or '').scheme}://{urlsplit(a.get('src') or '').netloc}" for a in frames})
     want = base_csp + ("; frame-src " + " ".join(origins) if frames else "")
     if csp != want:
-        errors.append(f"contact.html: CSP must be the site-wide policy plus exactly frame-src for its iframes ({want!r})")
+        errors.append(f"contact/index.html: CSP must be the site-wide policy plus exactly frame-src for its iframes ({want!r})")
     for a in frames:
         if not (a.get("title") or "").strip():
-            errors.append("contact.html: <iframe> without a title")
+            errors.append("contact/index.html: <iframe> without a title")
         if a.get("loading") != "lazy":
-            errors.append('contact.html: <iframe> without loading="lazy"')
+            errors.append('contact/index.html: <iframe> without loading="lazy"')
         if urlsplit(a.get("src") or "").scheme != "https":
-            errors.append(f"contact.html: <iframe> src must be https: {a.get('src')}")
+            errors.append(f"contact/index.html: <iframe> src must be https: {a.get('src')}")
 
 sitemap = (ROOT / "sitemap.xml").read_text()
+locs = re.findall(r"<loc>([^<]+)</loc>", sitemap)
 for p in PAGES:
     rel = p.relative_to(ROOT).as_posix()
-    loc = "https://pranav-codee.github.io/" + (rel[: -len("index.html")] if rel.endswith("index.html") else rel)
-    if rel != "404.html" and f"<loc>{loc}</loc>" not in sitemap:
+    loc = SITE + (rel[: -len("index.html")] if rel.endswith("index.html") else rel)
+    if p in STUBS:
+        if loc in locs:
+            errors.append(f"sitemap.xml lists the redirect stub {rel}")
+    elif rel != "404.html" and loc not in locs:
         errors.append(f"sitemap.xml is missing {rel}")
+for loc in locs:
+    if not loc.startswith(SITE) or not loc.endswith("/"):
+        errors.append(f"sitemap.xml: {loc} is not a folder address on the site")
+
+# The feed links each post at its folder address, and its content resolves against that address.
+feed = (ROOT / "writing" / "feed.xml").read_text(encoding="utf-8")
+for u in re.findall(r'<link href="([^"]+)"', feed) + re.findall(r"<id>([^<]+)</id>", feed) + re.findall(r'xml:base="([^"]+)"', feed):
+    if html_path(u) or u.endswith("index.html"):
+        errors.append(f"writing/feed.xml: {u} names a .html file")
+for base, content in re.findall(r'<content type="html" xml:base="([^"]+)">(.*?)</content>', feed, re.S):
+    for ref in re.findall(r"href=&quot;(.*?)&quot;", content):
+        u = urlsplit(ref)
+        if u.scheme:
+            continue
+        if html_path(ref) or u.path.endswith("index.html"):
+            errors.append(f"writing/feed.xml: link {ref} names a .html file")
+        local = (ROOT / urlsplit(base).path.lstrip("/") / u.path).resolve()
+        if u.path and not (local / "index.html" if u.path.endswith("/") else local).exists():
+            errors.append(f"writing/feed.xml: link {ref} from {base} does not resolve")
+
+# The web manifest: start URL and scope are the site root, and every icon exists.
+manifest = json.loads((ROOT / "site.webmanifest").read_text(encoding="utf-8"))
+for k in ("start_url", "scope"):
+    if manifest.get(k) not in ("/", "./"):
+        errors.append(f"site.webmanifest: {k} must be / (not index.html), is {manifest.get(k)!r}")
+for icon in manifest.get("icons", []):
+    if not (ROOT / icon["src"].lstrip("/")).exists():
+        errors.append(f"site.webmanifest: icon {icon['src']} not found")
 
 css = (ROOT / "assets/site.css").read_text()
 for font in re.findall(r"url\(([^)]+)\)", css):
@@ -271,4 +360,4 @@ for p in PAGES:
 if errors:
     print("\n".join(errors))
     sys.exit(1)
-print(f"checked {len(PAGES)} pages: links, fragments, CSP, metadata, sitemap all fine")
+print(f"checked {len(PAGES) - len(STUBS)} pages and {len(STUBS)} redirect stubs: links, fragments, CSP, metadata, sitemap, feed all fine")

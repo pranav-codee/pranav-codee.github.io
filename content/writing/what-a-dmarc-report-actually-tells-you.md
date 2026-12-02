@@ -98,4 +98,4 @@ If the `rua` address belongs to a different organisation's domain, such as a rep
 
 The reports are what make a stricter policy safe. RFC 9989 notes that domain owners usually start with `p=none` ([section 5.1.4](https://www.rfc-editor.org/rfc/rfc9989#section-5.1.4)). [Google](https://knowledge.workspace.google.com/admin/security/set-up-dmarc) and [Microsoft](https://learn.microsoft.com/en-us/defender-office-365/email-authentication-dmarc-configure) recommend the same gradual approach. Once every source you recognise passes, you can tighten the policy with much less risk of blocking your own mail.
 
-If you would like help reading yours, I [set up and monitor DMARC for small businesses](../security.html). The [sample report](../security/sample/index.html) shows what three weeks of these files look like once they are summed up.
+If you would like help reading yours, I [set up and monitor DMARC for small businesses](../../security/). The [sample report](../../security/sample/) shows what three weeks of these files look like once they are summed up.

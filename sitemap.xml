@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://pranav-codee.github.io/</loc></url>
-  <url><loc>https://pranav-codee.github.io/projects.html</loc></url>
-  <url><loc>https://pranav-codee.github.io/projects/epic.html</loc></url>
-  <url><loc>https://pranav-codee.github.io/projects/toydb.html</loc></url>
-  <url><loc>https://pranav-codee.github.io/projects/mod-u-go.html</loc></url>
+  <url><loc>https://pranav-codee.github.io/projects/</loc></url>
+  <url><loc>https://pranav-codee.github.io/projects/epic/</loc></url>
+  <url><loc>https://pranav-codee.github.io/projects/toydb/</loc></url>
+  <url><loc>https://pranav-codee.github.io/projects/mod-u-go/</loc></url>
   <url><loc>https://pranav-codee.github.io/writing/</loc></url>
-  <url><loc>https://pranav-codee.github.io/writing/what-a-dmarc-report-actually-tells-you.html</loc></url>
-  <url><loc>https://pranav-codee.github.io/writing/why-your-invoices-land-in-spam.html</loc></url>
-  <url><loc>https://pranav-codee.github.io/security.html</loc></url>
+  <url><loc>https://pranav-codee.github.io/writing/what-a-dmarc-report-actually-tells-you/</loc></url>
+  <url><loc>https://pranav-codee.github.io/writing/why-your-invoices-land-in-spam/</loc></url>
+  <url><loc>https://pranav-codee.github.io/security/</loc></url>
   <url><loc>https://pranav-codee.github.io/security/sample/</loc></url>
-  <url><loc>https://pranav-codee.github.io/security/sample/dashboard.html</loc></url>
-  <url><loc>https://pranav-codee.github.io/contact.html</loc></url>
+  <url><loc>https://pranav-codee.github.io/security/sample/dashboard/</loc></url>
+  <url><loc>https://pranav-codee.github.io/contact/</loc></url>
 </urlset>

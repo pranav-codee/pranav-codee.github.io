@@ -92,8 +92,8 @@ class DiagramTest(unittest.TestCase):
                     self.assertIn(ref, ids(html), "a marker reference points at a missing id")
 
     def test_security_page_and_post_share_the_checkpoints_diagram(self):
-        page = (ROOT / "security.html").read_text(encoding="utf-8")
-        post = (ROOT / "writing" / "why-your-invoices-land-in-spam.html").read_text(encoding="utf-8")
+        page = (ROOT / "security" / "index.html").read_text(encoding="utf-8")
+        post = (ROOT / "writing" / "why-your-invoices-land-in-spam" / "index.html").read_text(encoding="utf-8")
         grab = lambda html: re.search(r'<figure class="fig dg dg-checkpoints">.*?</figure>', html, re.S).group(0)
         a, b = grab(page), grab(post)
         prefix = lambda html: re.search(r'aria-labelledby="([^"]+)-w-t"', html).group(1)
@@ -116,8 +116,9 @@ class DiagramTest(unittest.TestCase):
             self.assertIn("unknown diagram 'no-such-diagram'", r.stderr + r.stdout)
 
     def test_preview_image_matches_its_declared_size(self):
-        html = (ROOT / "security.html").read_text(encoding="utf-8")
-        tag = re.search(r'<img src="security/sample/report-page-2\.webp"[^>]*>', html).group(0)
+        html = (ROOT / "security" / "index.html").read_text(encoding="utf-8")
+        # the email security page is built at security/index.html, one folder down, hence ../
+        tag = re.search(r'<img src="\.\./security/sample/report-page-2\.webp"[^>]*>', html).group(0)
         w, h = int(re.search(r'width="(\d+)"', tag).group(1)), int(re.search(r'height="(\d+)"', tag).group(1))
         self.assertIn('loading="lazy"', tag)
         self.assertEqual(webp_size(ROOT / "security/sample/report-page-2.webp"), (w, h))

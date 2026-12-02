@@ -3,130 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-SUssQ4bZgJUtBB+eYAuuA5FBUbGO3yOVt0qb49sCGQI=' https://gc.zgo.at/count.v5.js; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self' https://dns.google https://cloudflare-dns.com https://pranavnair.goatcounter.com/count; manifest-src 'self'; base-uri 'none'; form-action 'none'">
-<script>try{var t=localStorage.getItem("theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}try{if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("dc-wait")}catch(e){}</script>
-<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="refresh" content="0; url=security/">
+<meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
-<title>Email security | Pranav H Nair</title>
-<meta name="description" content="Check your domain&#x27;s SPF, DKIM and DMARC for free, and get them fixed for a flat fee of 2,999 rupees.">
-<link rel="canonical" href="https://pranav-codee.github.io/security.html">
-<meta property="og:url" content="https://pranav-codee.github.io/security.html">
-<meta property="og:title" content="Email security | Pranav H Nair">
-<meta property="og:description" content="Check your domain&#x27;s SPF, DKIM and DMARC for free, and get them fixed for a flat fee of 2,999 rupees.">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="Pranav H Nair">
-<meta property="og:image" content="https://pranav-codee.github.io/assets/og.png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Pranav H Nair. Computer science, IIT Jodhpur. Backend systems and security.">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#FAF8F5" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-<link rel="manifest" href="site.webmanifest">
-<link rel="alternate" type="application/atom+xml" title="Writing by Pranav H Nair" href="writing/feed.xml">
-<link rel="preload" href="assets/fonts/archivo-latin-400-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/site.css">
-<script src="assets/site.js" defer></script>
-<script data-goatcounter="https://pranavnair.goatcounter.com/count" async src="https://gc.zgo.at/count.v5.js" crossorigin="anonymous" integrity="sha384-atnOLvQb9t+jTSipvd75X2yginT4PjVbqDdlJAmxMm+wYElFmeR6EmLP5bYeoRVQ"></script>
+<title>Moved: Email security | Pranav H Nair</title>
+<link rel="canonical" href="https://pranav-codee.github.io/security/">
 </head>
-<body data-email="pranavnair1256@gmail.com">
-<a class="skip" href="#main">Skip to content</a>
-<header class="top">
-  <div class="col bar">
-    <a class="brand" href="index.html"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="6" class="mark-bg"/><text x="30" y="45" font-family="Arial,sans-serif" font-size="36" font-weight="700" class="mark-fg" text-anchor="middle">P</text><rect x="44" y="46" width="8" height="8" class="mark-dot"/></svg><span>Pranav H Nair</span></a>
-    <nav class="nav" aria-label="Main"><a href="projects.html">work</a><a href="writing/index.html">writing</a><a href="security.html" aria-current="page">email security</a><a href="contact.html">contact</a></nav>
-    <div class="tools">
-      <button type="button" class="kbd" id="cmdk-open" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" hidden>Ctrl K</button>
-      <button type="button" class="icon-btn" id="theme" aria-label="Switch theme" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg></button>
-    </div>
-  </div>
-</header>
-<main id="main" class="col">
-
-<header class="case-head">
-  <h1>Email security for small businesses</h1>
-  <p class="sub">SPF, DKIM and DMARC are three public settings that help mail providers tell your email from forgeries. Without them, invoices land in spam more often, and forging your address is easier.</p>
-</header>
-
-<section class="sec" aria-labelledby="check">
-  <h2 class="lead" id="check">Check your domain</h2>
-  <form class="checker" id="checker" novalidate hidden>
-    <label for="domain">Your domain or work email address</label>
-    <div class="field-row">
-      <input id="domain" type="text" inputmode="url" maxlength="300" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="yourbusiness.com" aria-describedby="domain-hint">
-      <button class="btn" type="submit" id="go">Check</button>
-    </div>
-    <p class="hint" id="domain-hint">Lookups go from your browser to public DNS services run by Google and Cloudflare. Nothing is sent to me.</p>
-    <div class="result" id="result" hidden></div>
-  </form>
-  <noscript><p>The checker runs in your browser and needs JavaScript. Without it, write to <a href="mailto:pranavnair1256@gmail.com?subject=Email%20security%20for%20my%20business&amp;body=Domain%3A%0D%0AEmail%20provider%20(Google%20Workspace%2C%20Microsoft%20365%2C%20Zoho%2C%20other%2C%20not%20sure)%3A%0D%0AServices%20that%20send%20email%20for%20us%20(invoicing%2C%20newsletters%2C%20online%20store%2C%20other)%3A%0D%0ABest%20time%20for%20a%20call%3A">pranavnair1256@gmail.com</a> with your domain and I'll send the same summary.</p></noscript>
-</section>
-
-<section class="sec">
-  <h2 class="lead">How they protect you</h2>
-  <figure class="fig dg dg-checkpoints"><svg class="diagram v-wide" viewBox="0 0 640 300" width="640" height="300" role="img" aria-labelledby="sec-cp-w-t"><title id="sec-cp-w-t">How SPF, DKIM and DMARC check an email that claims to come from your domain. Your real email passes three checkpoints on its way to the inbox. SPF is the guest list: the servers allowed to send email for your domain, so mail from anywhere else can be flagged. DKIM is the seal: a signature on each email, checked against a public key, that shows the message came from you and wasn&#x27;t altered. DMARC is the guard: your instruction to mail providers on what to do with a message that fails both checks, deliver it, send it to spam, or refuse it. A forged email fails the guest list and the seal, and with DMARC enforced, the guard sends it to spam or refuses it.</title><defs><marker id="sec-cp-w-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="d-bad"/></marker><marker id="sec-cp-w-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="d-ok"/></marker></defs><rect x="157" y="8" width="116" height="86" rx="6" class="d-box"/><g transform="translate(201 20) scale(1.17)" class="d-icon"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.5 8.5l1.5 1.5 3-3M8.5 15h7"/></g><text x="215" y="70" font-size="15.5" text-anchor="middle" font-weight="700" class="t-ink">SPF</text><text x="215" y="87" font-size="13.5" text-anchor="middle" class="t-mut">guest list</text><path d="M215 100V226" class="d-gate"/><text x="215" y="250" font-size="13.5" text-anchor="middle" class="t-mut">Is the sender on</text><text x="215" y="267.5" font-size="13.5" text-anchor="middle" class="t-mut">the guest list?</text><rect x="287" y="8" width="116" height="86" rx="6" class="d-box"/><g transform="translate(331 20) scale(1.17)" class="d-icon"><circle cx="12" cy="10" r="6"/><circle cx="12" cy="10" r="2.5"/><path d="M8.6 14.8L7.5 21l4.5-2.4 4.5 2.4-1.1-6.2"/></g><text x="345" y="70" font-size="15.5" text-anchor="middle" font-weight="700" class="t-ink">DKIM</text><text x="345" y="87" font-size="13.5" text-anchor="middle" class="t-mut">seal</text><path d="M345 100V226" class="d-gate"/><text x="345" y="250" font-size="13.5" text-anchor="middle" class="t-mut">Is the seal</text><text x="345" y="267.5" font-size="13.5" text-anchor="middle" class="t-mut">intact?</text><rect x="417" y="8" width="116" height="86" rx="6" class="d-box"/><g transform="translate(461 20) scale(1.17)" class="d-icon"><path d="M12 3l7 3v5.5c0 4.3-3 7.6-7 9.5-4-1.9-7-5.2-7-9.5V6z"/></g><text x="475" y="70" font-size="15.5" text-anchor="middle" font-weight="700" class="t-ink">DMARC</text><text x="475" y="87" font-size="13.5" text-anchor="middle" class="t-mut">guard</text><path d="M475 100V226" class="d-gate"/><text x="475" y="250" font-size="13.5" text-anchor="middle" class="t-mut">What should the</text><text x="475" y="267.5" font-size="13.5" text-anchor="middle" class="t-mut">guard do?</text><g transform="translate(35 111) scale(1.25)" class="d-icon"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3.5 7.5l8.5 6 8.5-6"/></g><text x="50" y="156" font-size="13.5" text-anchor="middle" class="t-mut">Your email</text><g transform="translate(35 179) scale(1.25)" class="d-icon"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3.5 7.5l8.5 6 8.5-6"/></g><text x="50" y="224" font-size="13.5" text-anchor="middle" class="t-mut">Forged email</text><path d="M82 132H566" class="d-flow-ok" marker-end="url(#sec-cp-w-ok)"/><circle cx="215" cy="132" r="10" class="d-ok"/><path d="M210.5 132.2l3 3 6-6.5" class="d-mark"/><circle cx="345" cy="132" r="10" class="d-ok"/><path d="M340.5 132.2l3 3 6-6.5" class="d-mark"/><circle cx="475" cy="132" r="10" class="d-ok"/><path d="M470.5 132.2l3 3 6-6.5" class="d-mark"/><g transform="translate(585 111) scale(1.25)" class="d-icon"><path d="M4 13l2.5-7h11L20 13v6H4z"/><path d="M4 13h4.5l1.5 2.5h4l1.5-2.5H20"/></g><text x="600" y="156" font-size="13.5" text-anchor="middle" class="t-mut">Inbox</text><path d="M82 200H463" class="d-flow-bad"/><circle cx="215" cy="200" r="10" class="d-bad"/><path d="M211 196l8 8M219 196l-8 8" class="d-mark"/><circle cx="345" cy="200" r="10" class="d-bad"/><path d="M341 196l8 8M349 196l-8 8" class="d-mark"/><path d="M488 200H566" class="d-flow-bad" marker-end="url(#sec-cp-w-bad)"/><g transform="translate(463 188) scale(1)" class="d-icon-bad"><path d="M12 3l7 3v5.5c0 4.3-3 7.6-7 9.5-4-1.9-7-5.2-7-9.5V6z"/></g><text x="600" y="196" font-size="13.5" text-anchor="middle" font-weight="700" class="t-bad">Spam or</text><text x="600" y="213" font-size="13.5" text-anchor="middle" font-weight="700" class="t-bad">refused</text></svg><svg class="diagram v-tall" viewBox="0 0 300 590" width="300" height="590" role="img" aria-labelledby="sec-cp-t-t"><title id="sec-cp-t-t">How SPF, DKIM and DMARC check an email that claims to come from your domain. Your real email passes three checkpoints on its way to the inbox. SPF is the guest list: the servers allowed to send email for your domain, so mail from anywhere else can be flagged. DKIM is the seal: a signature on each email, checked against a public key, that shows the message came from you and wasn&#x27;t altered. DMARC is the guard: your instruction to mail providers on what to do with a message that fails both checks, deliver it, send it to spam, or refuse it. A forged email fails the guest list and the seal, and with DMARC enforced, the guard sends it to spam or refuses it.</title><defs><marker id="sec-cp-t-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="d-bad"/></marker><marker id="sec-cp-t-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="d-ok"/></marker></defs><g transform="translate(25 11) scale(1.25)" class="d-icon"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3.5 7.5l8.5 6 8.5-6"/></g><text x="40" y="62" font-size="13.5" text-anchor="middle" class="t-mut">Your</text><text x="40" y="79" font-size="13.5" text-anchor="middle" class="t-mut">email</text><g transform="translate(93 11) scale(1.25)" class="d-icon"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3.5 7.5l8.5 6 8.5-6"/></g><text x="108" y="62" font-size="13.5" text-anchor="middle" class="t-mut">Forged</text><text x="108" y="79" font-size="13.5" text-anchor="middle" class="t-mut">email</text><path d="M10 168H140" class="d-gate"/><rect x="144" y="124" width="150" height="112" rx="6" class="d-box"/><g transform="translate(157 137) scale(1.08)" class="d-icon"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.5 8.5l1.5 1.5 3-3M8.5 15h7"/></g><text x="192" y="148" font-size="15.5" font-weight="700" class="t-ink">SPF</text><text x="192" y="165" font-size="13.5" class="t-mut">guest list</text><text x="156" y="192" font-size="13.5" class="t-mut">Is the sender on</text><text x="156" y="209.5" font-size="13.5" class="t-mut">the guest list?</text><path d="M10 300H140" class="d-gate"/><rect x="144" y="256" width="150" height="112" rx="6" class="d-box"/><g transform="translate(157 269) scale(1.08)" class="d-icon"><circle cx="12" cy="10" r="6"/><circle cx="12" cy="10" r="2.5"/><path d="M8.6 14.8L7.5 21l4.5-2.4 4.5 2.4-1.1-6.2"/></g><text x="192" y="280" font-size="15.5" font-weight="700" class="t-ink">DKIM</text><text x="192" y="297" font-size="13.5" class="t-mut">seal</text><text x="156" y="324" font-size="13.5" class="t-mut">Is the seal</text><text x="156" y="341.5" font-size="13.5" class="t-mut">intact?</text><path d="M10 432H140" class="d-gate"/><rect x="144" y="388" width="150" height="112" rx="6" class="d-box"/><g transform="translate(157 401) scale(1.08)" class="d-icon"><path d="M12 3l7 3v5.5c0 4.3-3 7.6-7 9.5-4-1.9-7-5.2-7-9.5V6z"/></g><text x="192" y="412" font-size="15.5" font-weight="700" class="t-ink">DMARC</text><text x="192" y="429" font-size="13.5" class="t-mut">guard</text><text x="156" y="456" font-size="13.5" class="t-mut">What should the</text><text x="156" y="473.5" font-size="13.5" class="t-mut">guard do?</text><path d="M40 92V504" class="d-flow-ok" marker-end="url(#sec-cp-t-ok)"/><circle cx="40" cy="168" r="10" class="d-ok"/><path d="M35.5 168.2l3 3 6-6.5" class="d-mark"/><circle cx="40" cy="300" r="10" class="d-ok"/><path d="M35.5 300.2l3 3 6-6.5" class="d-mark"/><circle cx="40" cy="432" r="10" class="d-ok"/><path d="M35.5 432.2l3 3 6-6.5" class="d-mark"/><g transform="translate(25 519) scale(1.25)" class="d-icon"><path d="M4 13l2.5-7h11L20 13v6H4z"/><path d="M4 13h4.5l1.5 2.5h4l1.5-2.5H20"/></g><text x="40" y="566" font-size="13.5" text-anchor="middle" class="t-mut">Inbox</text><path d="M108 92V420" class="d-flow-bad"/><circle cx="108" cy="168" r="10" class="d-bad"/><path d="M104 164l8 8M112 164l-8 8" class="d-mark"/><circle cx="108" cy="300" r="10" class="d-bad"/><path d="M104 296l8 8M112 296l-8 8" class="d-mark"/><g transform="translate(96 420) scale(1)" class="d-icon-bad"><path d="M12 3l7 3v5.5c0 4.3-3 7.6-7 9.5-4-1.9-7-5.2-7-9.5V6z"/></g><path d="M108 445V504" class="d-flow-bad" marker-end="url(#sec-cp-t-bad)"/><text x="108" y="540" font-size="13.5" text-anchor="middle" font-weight="700" class="t-bad">Spam or</text><text x="108" y="557" font-size="13.5" text-anchor="middle" font-weight="700" class="t-bad">refused</text></svg><figcaption>SPF lists the servers allowed to send for you. DKIM signs each email, so changes show. DMARC tells providers what to do when both fail. A forged email fails both, and with DMARC enforced it goes to spam or is refused.</figcaption></figure>
-</section>
-
-<section class="sec">
-  <h2 class="lead">How it works</h2>
-  <ol class="timeline">
-    <li><svg class="ico" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg><p><b>I check</b> your domain's public records.</p></li>
-    <li><svg class="ico" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></svg><p><b>You read</b> a free one-page summary.</p></li>
-    <li><svg class="ico" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8.5 20h7M12 16v4"/></svg><p><b>We fix it</b> on a screen-share, with you logged in.</p></li>
-    <li><svg class="ico" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4.5h10M7 8.5h10M9.5 4.5c3.3 0 5 1.6 5 4s-1.7 4-5 4H7.5l7 7"/></svg><p><b>You pay</b> once SPF and DKIM pass and DMARC is live.</p></li>
-    <li><svg class="ico" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5.5c0 4.3-3 7.6-7 9.5-4-1.9-7-5.2-7-9.5V6z"/><path d="M9 12l2 2 4-4"/></svg><p><b>I enforce DMARC</b> once every service passes.</p></li>
-  </ol>
-</section>
-
-<section class="sec" aria-labelledby="price">
-  <h2 class="lead" id="price">Price</h2>
-  <div class="price">
-    <p class="amt">₹2,999 <span class="mono">one domain, flat fee</span></p>
-    <ul class="plain">
-      <li>SPF, DKIM and DMARC, set up for your provider</li>
-      <li>Every service that sends as you, covered</li>
-      <li>Switching DMARC to enforcement about three weeks later</li>
-      <li>A short before-and-after report</li>
-    </ul>
-    <p>You pay after the setup call, once SPF and DKIM pass and DMARC is live, by UPI or bank transfer, and you get an invoice. Several domains or many sending services are quoted first.</p>
-    <p class="cta"><a class="btn" href="mailto:pranavnair1256@gmail.com?subject=Email%20security%20for%20my%20business&amp;body=Domain%3A%0D%0AEmail%20provider%20(Google%20Workspace%2C%20Microsoft%20365%2C%20Zoho%2C%20other%2C%20not%20sure)%3A%0D%0AServices%20that%20send%20email%20for%20us%20(invoicing%2C%20newsletters%2C%20online%20store%2C%20other)%3A%0D%0ABest%20time%20for%20a%20call%3A" data-enquiry>Ask about your domain</a><a href="contact.html#book">Book a call</a><a href="security/sample/index.html">See a sample report</a></p>
-  </div>
-  <div class="preview">
-    <figure class="pv"><svg class="diagram" viewBox="0 0 300 120" width="300" height="120" role="img" aria-labelledby="pv-chart-t"><title id="pv-chart-t">Preview of the sample dashboard. Daily share of mail passing DMARC for kumarspices.example, day 1 to day 21. It was 85.1% on day 1 and lowest on day 4 at 26.1%, when the newsletter went out before Mailchimp&#x27;s DKIM records were live. From day 5 every message the business sent passed, and the only failures were forged messages. Enforcement with p=quarantine started on day 21.</title><path d="M6 112H294" class="d-axis"/><path d="M6 8H294" class="d-grid"/><path d="M294 8V112" class="d-enforce"/><polyline points="6,23.5 20.4,21.62 34.8,9.56 49.2,84.86 63.6,13.82 78,35.77 92.4,9.35 106.8,9.56 121.2,16.32 135.6,10.29 150,8 164.4,15.38 178.8,42.63 193.2,9.66 207.6,16.53 222,9.35 236.4,9.14 250.8,9.04 265.2,15.07 279.6,8 294,13.51" class="d-series"/></svg><figcaption><a href="security/sample/dashboard.html">Sample dashboard</a></figcaption></figure>
-    <figure class="pv"><img src="security/sample/report-page-2.webp" srcset="security/sample/report-page-2.webp 1x, security/sample/report-page-2@2x.webp 2x" width="360" height="158" loading="lazy" alt="Top of page 2 of the sample report, under the label Sample for a fictional business: the summary for the owner, starting with what was wrong."><figcaption><a href="security/sample/index.html">Sample report</a></figcaption></figure>
-  </div>
-</section>
-
-<section class="sec">
-  <h2 class="lead">Who does the work</h2>
-  <p>I do: Pranav H Nair, a computer science student at IIT Jodhpur. As an intern at EPL Limited I built the IT ticketing platform and <a href="projects/epic.html">its security controls</a>. I usually reply within a day.</p>
-</section>
-
-<section class="sec" aria-labelledby="questions">
-  <h2 class="lead" id="questions">Questions</h2>
-  <div class="faq">
-    <details><summary>Will this stop my email from working?</summary><p>No. DMARC starts in monitoring mode, blocking nothing. I switch on blocking about three weeks later, once every service passes, as part of the fee.</p></details>
-    <details><summary>What if a change causes a problem?</summary><p>I note each record's old value first, so any step can be undone in minutes.</p></details>
-    <details><summary>Do you need my passwords?</summary><p>No. You stay logged in and approve each change on a screen-share. I never ask for or keep one.</p></details>
-    <details><summary>How long does it take?</summary><p>About an hour on a call per domain. A new DKIM key can take longer to show everywhere.</p></details>
-    <details><summary>Do you test my website or systems?</summary><p>Not without your written permission. Until then I read only public records, as any mail server does.</p></details>
-    <details><summary>Can my team do it themselves?</summary><p>Yes. The free summary says exactly what to change.</p></details>
-    <details><summary>What can the checker miss?</summary><p>DKIM keys under a custom selector, and SPF's ten-lookup limit. The free summary covers both.</p></details>
-  </div>
-</section>
-
-</main>
-<footer class="col foot">
-  <div class="foot-grid">
-    <div class="foot-id"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="6" class="mark-bg"/><text x="30" y="45" font-family="Arial,sans-serif" font-size="36" font-weight="700" class="mark-fg" text-anchor="middle">P</text><rect x="44" y="46" width="8" height="8" class="mark-dot"/></svg><p><b>Pranav H Nair</b><br>Computer science at IIT Jodhpur. Backend systems and security.</p></div>
-    <nav aria-label="Work and writing"><h2>Work</h2><a href="projects.html">All projects</a><a href="writing/index.html">Writing</a></nav>
-    <nav aria-label="Email security"><h2>Email security</h2><a href="security.html#check">Check a domain</a><a href="security/sample/index.html">Sample report</a><a href="security.html#price">Pricing</a></nav>
-    <nav aria-label="Elsewhere"><h2>Elsewhere</h2><a href="https://github.com/pranav-codee">GitHub</a><a href="https://www.linkedin.com/in/pranav-nair-657518313">LinkedIn</a><a href="mailto:pranavnair1256@gmail.com">Email</a></nav>
-  </div>
-  <div class="foot-base"><span>© 2026 Pranav H Nair</span><a href="https://github.com/pranav-codee/pranav-codee.github.io">Site source</a></div>
-</footer>
-<dialog class="cmdk" id="cmdk" aria-label="Go to a page or run an action"><input id="cmdk-q" type="text" placeholder="Go to, or type a command" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="cmdk-list" aria-autocomplete="list" aria-label="Search pages and actions"><!-- [html-validate-disable-next prefer-native-element: a listbox of links is the right pattern for a command menu] --><ul id="cmdk-list" role="listbox" aria-label="Results"><li><a href="index.html" data-k="start">Home</a></li><li><a href="projects.html" data-k="projects">Work</a></li><li><a href="projects/epic.html" data-k="ticketing internship epl">EPIC</a></li><li><a href="projects/toydb.html" data-k="database b+ tree">toyDB buffer management and indexing</a></li><li><a href="projects/mod-u-go.html" data-k="exam proctoring">MOD-U-GO</a></li><li><a href="security.html" data-k="spf dkim dmarc pricing">Email security</a></li><li><a href="security.html#check" data-k="dns checker">Check a domain</a></li><li><a href="security/sample/index.html" data-k="example deliverable pdf excel">Sample report</a></li><li><a href="security/sample/dashboard.html" data-k="chart reports">Sample DMARC dashboard</a></li><li><a href="writing/index.html" data-k="blog posts articles">Writing</a></li><li><a href="writing/what-a-dmarc-report-actually-tells-you.html" data-k="post article">What a DMARC report actually tells you</a></li><li><a href="writing/why-your-invoices-land-in-spam.html" data-k="post article">Why your invoices land in spam</a></li><li><a href="contact.html#book" data-k="calendar meeting schedule appointment cal.com">Book a call</a></li><li><a href="contact.html" data-k="email hire">Contact</a></li><li><a href="https://github.com/pranav-codee" data-k="code source">GitHub</a></li><li><a href="https://www.linkedin.com/in/pranav-nair-657518313" data-k="profile">LinkedIn</a></li><li><button type="button" data-action="theme" data-k="dark light mode">Switch theme</button></li><li><button type="button" data-action="copy-email" data-k="mail address">Copy email address</button></li></ul><p class="cmdk-empty" id="cmdk-empty" hidden>Nothing matches.</p><p class="cmdk-hint mono">Enter to open, Esc to close</p></dialog>
+<body>
+<p>This page has moved to <a href="security/">https://pranav-codee.github.io/security/</a>.</p>
 </body>
 </html>

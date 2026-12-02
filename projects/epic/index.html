@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-SUssQ4bZgJUtBB+eYAuuA5FBUbGO3yOVt0qb49sCGQI=' https://gc.zgo.at/count.v5.js; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self' https://dns.google https://cloudflare-dns.com https://pranavnair.goatcounter.com/count; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<script>try{var t=localStorage.getItem("theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}try{if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("dc-wait")}catch(e){}</script>
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>EPIC | Pranav H Nair</title>
+<meta name="description" content="EPIC, an IT ticketing platform built for EPL Limited, and the security controls that protect it.">
+<link rel="canonical" href="https://pranav-codee.github.io/projects/epic/">
+<meta property="og:url" content="https://pranav-codee.github.io/projects/epic/">
+<meta property="og:title" content="EPIC | Pranav H Nair">
+<meta property="og:description" content="EPIC, an IT ticketing platform built for EPL Limited, and the security controls that protect it.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Pranav H Nair">
+<meta property="og:image" content="https://pranav-codee.github.io/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Pranav H Nair. Computer science, IIT Jodhpur. Backend systems and security.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#FAF8F5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+<link rel="manifest" href="../../site.webmanifest">
+<link rel="alternate" type="application/atom+xml" title="Writing by Pranav H Nair" href="../../writing/feed.xml">
+<link rel="preload" href="../../assets/fonts/archivo-latin-400-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/site.js" defer></script>
+<script data-goatcounter="https://pranavnair.goatcounter.com/count" async src="https://gc.zgo.at/count.v5.js" crossorigin="anonymous" integrity="sha384-atnOLvQb9t+jTSipvd75X2yginT4PjVbqDdlJAmxMm+wYElFmeR6EmLP5bYeoRVQ"></script>
+</head>
+<body data-email="pranavnair1256@gmail.com">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="col bar">
+    <a class="brand" href="../../"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="6" class="mark-bg"/><text x="30" y="45" font-family="Arial,sans-serif" font-size="36" font-weight="700" class="mark-fg" text-anchor="middle">P</text><rect x="44" y="46" width="8" height="8" class="mark-dot"/></svg><span>Pranav H Nair</span></a>
+    <nav class="nav" aria-label="Main"><a href="../../projects/" aria-current="page">work</a><a href="../../writing/">writing</a><a href="../../security/">email security</a><a href="../../contact/">contact</a></nav>
+    <div class="tools">
+      <button type="button" class="kbd" id="cmdk-open" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" hidden>Ctrl K</button>
+      <button type="button" class="icon-btn" id="theme" aria-label="Switch theme" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg></button>
+    </div>
+  </div>
+</header>
+<main id="main" class="col">
+<header class="case-head"><p class="crumb mono"><a href="../../projects/">work</a> /</p><h1>EPIC</h1><p class="sub">An IT ticketing platform for EPL Limited's staff, built during my internship.</p><p class="meta mono"><span>May to July 2026</span><span>built alone</span><span>FastAPI, React, Microsoft SQL Server</span></p></header>
+<section class="sec">
+  <p>EPL's staff raise IT requests through EPIC, in the browser or inside Microsoft Teams, and sign in with their Microsoft accounts. It is sized for about 2,300 staff, and as of November 2026 head-office employees are piloting it. I designed and wrote the backend, the frontend and the Teams package, deployed it on the company's own servers, and wrote setup guides for Windows Server and Ubuntu.</p>
+  <dl class="record">
+    <dt>Workflow</dt><dd>Tickets follow a state machine specific to their type, and every change goes into an insert-only audit log.</dd>
+    <dt>Deadlines</dt><dd>An SLA engine counts only business hours, Monday to Saturday, 9 to 6 IST. An escalation scanner, which recovers after a crash, raises tickets that breach.</dd>
+    <dt>Reliability</dt><dd>Ticket numbers come from a single atomic SQL update, so simultaneous requests can't collide, and failed Teams notifications go to a retry queue.</dd>
+    <dt>Reporting</dt><dd>Dashboards for daily operations, SLA compliance by priority and ticket ageing, with Excel and PDF export.</dd>
+    <dt>Evidence</dt><dd>103 automated tests. Locust load tests at 40 concurrent users ran with no errors and a p95 response under one second, and showed SQLite's single-writer limit, which settled Microsoft SQL Server as the production database.</dd>
+  </dl>
+</section>
+
+<section class="sec">
+  <h2 class="lead">Architecture</h2>
+  <figure class="fig">
+    <svg class="diagram v-wide" viewBox="0 0 440 404" width="440" height="404" role="img" aria-labelledby="arch-t">
+      <title id="arch-t">EPIC's architecture. Staff use a React web app or Microsoft Teams and sign in through Microsoft Entra ID. Requests pass through Nginx to a FastAPI service on Gunicorn with role checks, an SLA engine and an insert-only audit log, which stores data in Microsoft SQL Server on EPL's own servers.</title>
+      <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="d-arrowhead"/></marker></defs>
+      <rect x="20" y="20" width="180" height="56" class="d-box"/>
+      <text x="110" y="44" text-anchor="middle" font-size="14" font-weight="700" class="t-ink">Staff</text>
+      <text x="110" y="63" text-anchor="middle" font-size="12" class="t-mut">React web app, Teams</text>
+      <rect x="240" y="20" width="180" height="56" class="d-box"/>
+      <text x="330" y="44" text-anchor="middle" font-size="14" font-weight="700" class="t-ink">Microsoft Entra ID</text>
+      <text x="330" y="63" text-anchor="middle" font-size="12" class="t-mut">Sign-in over OIDC</text>
+      <path d="M200 48H236" class="d-line" marker-end="url(#ah)" marker-start="url(#ah)"/>
+      <path d="M110 76V112" class="d-line" marker-end="url(#ah)"/>
+      <rect x="20" y="116" width="400" height="44" class="d-solid"/>
+      <text x="38" y="143" font-size="13" font-weight="700" class="t-on">Nginx</text>
+      <text x="88" y="143" font-size="12" class="t-on-mut">TLS termination, reverse proxy</text>
+      <path d="M220 160V190" class="d-line" marker-end="url(#ah)"/>
+      <rect x="20" y="194" width="400" height="118" class="d-frame"/>
+      <text x="38" y="220" font-size="14" font-weight="700" class="t-ink">FastAPI on Gunicorn</text>
+      <text x="402" y="220" text-anchor="end" font-size="12" class="t-mut">JWT sessions</text>
+      <rect x="36" y="234" width="116" height="62" class="d-cell"/>
+      <text x="94" y="261" text-anchor="middle" font-size="12" font-weight="700" class="t-ink">Role checks</text>
+      <text x="94" y="279" text-anchor="middle" font-size="11" class="t-mut">4 roles</text>
+      <rect x="162" y="234" width="116" height="62" class="d-cell"/>
+      <text x="220" y="261" text-anchor="middle" font-size="12" font-weight="700" class="t-ink">SLA engine</text>
+      <text x="220" y="279" text-anchor="middle" font-size="11" class="t-mut">business hours</text>
+      <rect x="288" y="234" width="116" height="62" class="d-accent"/>
+      <text x="346" y="261" text-anchor="middle" font-size="12" font-weight="700" class="t-ink">Audit log</text>
+      <text x="346" y="279" text-anchor="middle" font-size="11" class="t-mut">insert-only</text>
+      <path d="M220 312V340" class="d-line" marker-end="url(#ah)"/>
+      <path d="M100 352V384A120 11 0 0 0 340 384V352" class="d-box"/>
+      <ellipse cx="220" cy="352" rx="120" ry="11" class="d-cell"/>
+      <text x="220" y="381" text-anchor="middle" font-size="12.5" font-weight="700" class="t-ink">Microsoft SQL Server, on-premises</text>
+    </svg>
+    <svg class="diagram v-tall" viewBox="0 0 300 510" width="300" height="510" role="img" aria-labelledby="arch-tall-t">
+      <title id="arch-tall-t">EPIC's architecture. Staff use a React web app or Microsoft Teams and sign in through Microsoft Entra ID. Requests pass through Nginx to a FastAPI service on Gunicorn with role checks, an SLA engine and an insert-only audit log, which stores data in Microsoft SQL Server on EPL's own servers.</title>
+      <defs><marker id="arch-tall-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="d-arrowhead"/></marker></defs>
+      <rect x="8" y="8" width="126" height="84" class="d-box"/>
+      <text x="71" y="38" text-anchor="middle" font-size="15.5" font-weight="700" class="t-ink">Staff</text>
+      <text x="71" y="60" text-anchor="middle" font-size="13.5" class="t-mut">React web app,</text>
+      <text x="71" y="78" text-anchor="middle" font-size="13.5" class="t-mut">Teams</text>
+      <rect x="166" y="8" width="126" height="84" class="d-box"/>
+      <text x="229" y="32" text-anchor="middle" font-size="15.5" font-weight="700" class="t-ink">Microsoft</text>
+      <text x="229" y="51" text-anchor="middle" font-size="15.5" font-weight="700" class="t-ink">Entra ID</text>
+      <text x="229" y="76" text-anchor="middle" font-size="13.5" class="t-mut">Sign-in over OIDC</text>
+      <path d="M136 50H164" class="d-line" marker-end="url(#arch-tall-ah)" marker-start="url(#arch-tall-ah)"/>
+      <path d="M71 92V120" class="d-line" marker-end="url(#arch-tall-ah)"/>
+      <rect x="8" y="124" width="284" height="56" class="d-solid"/>
+      <text x="22" y="148" font-size="15.5" font-weight="700" class="t-on">Nginx</text>
+      <text x="22" y="168" font-size="13.5" class="t-on-mut">TLS termination, reverse proxy</text>
+      <path d="M150 180V206" class="d-line" marker-end="url(#arch-tall-ah)"/>
+      <rect x="8" y="210" width="284" height="192" class="d-frame"/>
+      <text x="22" y="236" font-size="15.5" font-weight="700" class="t-ink">FastAPI on Gunicorn</text>
+      <text x="22" y="256" font-size="13.5" class="t-mut">JWT sessions</text>
+      <rect x="22" y="268" width="256" height="36" class="d-cell"/>
+      <text x="34" y="291" font-size="13.5" font-weight="700" class="t-ink">Role checks</text>
+      <text x="266" y="291" text-anchor="end" font-size="13.5" class="t-mut">4 roles</text>
+      <rect x="22" y="312" width="256" height="36" class="d-cell"/>
+      <text x="34" y="335" font-size="13.5" font-weight="700" class="t-ink">SLA engine</text>
+      <text x="266" y="335" text-anchor="end" font-size="13.5" class="t-mut">business hours</text>
+      <rect x="22" y="356" width="256" height="36" class="d-accent"/>
+      <text x="34" y="379" font-size="13.5" font-weight="700" class="t-ink">Audit log</text>
+      <text x="266" y="379" text-anchor="end" font-size="13.5" class="t-mut">insert-only</text>
+      <path d="M150 402V428" class="d-line" marker-end="url(#arch-tall-ah)"/>
+      <path d="M30 442V488A120 11 0 0 0 270 488V442" class="d-box"/>
+      <ellipse cx="150" cy="442" rx="120" ry="11" class="d-cell"/>
+      <text x="150" y="472" text-anchor="middle" font-size="13.5" font-weight="700" class="t-ink">Microsoft SQL Server,</text>
+      <text x="150" y="490" text-anchor="middle" font-size="13.5" font-weight="700" class="t-ink">on-premises</text>
+    </svg>
+    <figcaption>A request's path from sign-in to the database.</figcaption>
+  </figure>
+</section>
+
+<section class="sec">
+  <h2 class="lead">Security controls</h2>
+  <p>After the features were in, I reviewed EPIC the way an attacker would and hardened it. Every control below has regression tests.</p>
+  <dl class="record">
+    <dt>Sign-in</dt><dd>Microsoft Entra ID over OIDC, with the OAuth state bound to the user's session.</dd>
+    <dt>Authentication</dt><dd>Fails closed. If the identity provider can't be reached or answers unexpectedly, the request is refused.</dd>
+    <dt>Sessions</dt><dd>Revocable on the server, so signing out or disabling an account takes effect at once.</dd>
+    <dt>Access</dt><dd>Four roles, with ownership checks on every ticket read and write.</dd>
+    <dt>Forged requests</dt><dd>CSRF tokens on every state-changing request.</dd>
+    <dt>Rate limiting</dt><dd>Limits keyed to the real client address, so forged forwarding headers can't get around them.</dd>
+    <dt>Cross-origin</dt><dd>A strict CORS allow-list and security headers on every response.</dd>
+    <dt>Uploads</dt><dd>Type and size validation on every attachment.</dd>
+    <dt>Concurrency</dt><dd>Atomic ticket numbering and row locking.</dd>
+  </dl>
+</section>
+<nav class="pager" aria-label="More projects"><a href="../../projects/"><span class="mono">back to</span>All projects</a><a class="next" href="../../projects/toydb/"><span class="mono">next</span>toyDB buffer management and indexing</a></nav>
+</main>
+<footer class="col foot">
+  <div class="foot-grid">
+    <div class="foot-id"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="6" class="mark-bg"/><text x="30" y="45" font-family="Arial,sans-serif" font-size="36" font-weight="700" class="mark-fg" text-anchor="middle">P</text><rect x="44" y="46" width="8" height="8" class="mark-dot"/></svg><p><b>Pranav H Nair</b><br>Computer science at IIT Jodhpur. Backend systems and security.</p></div>
+    <nav aria-label="Work and writing"><h2>Work</h2><a href="../../projects/">All projects</a><a href="../../writing/">Writing</a></nav>
+    <nav aria-label="Email security"><h2>Email security</h2><a href="../../security/#check">Check a domain</a><a href="../../security/sample/">Sample report</a><a href="../../security/#price">Pricing</a></nav>
+    <nav aria-label="Elsewhere"><h2>Elsewhere</h2><a href="https://github.com/pranav-codee">GitHub</a><a href="https://www.linkedin.com/in/pranav-nair-657518313">LinkedIn</a><a href="mailto:pranavnair1256@gmail.com">Email</a></nav>
+  </div>
+  <div class="foot-base"><span>© 2026 Pranav H Nair</span><a href="https://github.com/pranav-codee/pranav-codee.github.io">Site source</a></div>
+</footer>
+<dialog class="cmdk" id="cmdk" aria-label="Go to a page or run an action"><input id="cmdk-q" type="text" placeholder="Go to, or type a command" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="cmdk-list" aria-autocomplete="list" aria-label="Search pages and actions"><!-- [html-validate-disable-next prefer-native-element: a listbox of links is the right pattern for a command menu] --><ul id="cmdk-list" role="listbox" aria-label="Results"><li><a href="../../" data-k="start">Home</a></li><li><a href="../../projects/" data-k="projects">Work</a></li><li><a href="../../projects/epic/" data-k="ticketing internship epl">EPIC</a></li><li><a href="../../projects/toydb/" data-k="database b+ tree">toyDB buffer management and indexing</a></li><li><a href="../../projects/mod-u-go/" data-k="exam proctoring">MOD-U-GO</a></li><li><a href="../../security/" data-k="spf dkim dmarc pricing">Email security</a></li><li><a href="../../security/#check" data-k="dns checker">Check a domain</a></li><li><a href="../../security/sample/" data-k="example deliverable pdf excel">Sample report</a></li><li><a href="../../security/sample/dashboard/" data-k="chart reports">Sample DMARC dashboard</a></li><li><a href="../../writing/" data-k="blog posts articles">Writing</a></li><li><a href="../../writing/what-a-dmarc-report-actually-tells-you/" data-k="post article">What a DMARC report actually tells you</a></li><li><a href="../../writing/why-your-invoices-land-in-spam/" data-k="post article">Why your invoices land in spam</a></li><li><a href="../../contact/#book" data-k="calendar meeting schedule appointment cal.com">Book a call</a></li><li><a href="../../contact/" data-k="email hire">Contact</a></li><li><a href="https://github.com/pranav-codee" data-k="code source">GitHub</a></li><li><a href="https://www.linkedin.com/in/pranav-nair-657518313" data-k="profile">LinkedIn</a></li><li><button type="button" data-action="theme" data-k="dark light mode">Switch theme</button></li><li><button type="button" data-action="copy-email" data-k="mail address">Copy email address</button></li></ul><p class="cmdk-empty" id="cmdk-empty" hidden>Nothing matches.</p><p class="cmdk-hint mono">Enter to open, Esc to close</p></dialog>
+</body>
+</html>

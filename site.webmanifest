@@ -2,6 +2,7 @@
   "name": "Pranav H Nair",
   "short_name": "Pranav",
   "start_url": "/",
+  "scope": "/",
   "display": "browser",
   "background_color": "#FAF8F5",
   "theme_color": "#14213D",

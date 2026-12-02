@@ -27,7 +27,7 @@ PDF = PdfReader(DIR / "report.pdf")
 PDF_PAGES = [re.sub(r"\s+", " ", p.extract_text()) for p in PDF.pages]
 PDF_TEXT = " ".join(PDF_PAGES)
 XLSX = load_workbook(DIR / "records.xlsx")  # values only: the workbook has no formulas
-DASH = (DIR / "dashboard.html").read_text(encoding="utf-8")
+DASH = (DIR / "dashboard" / "index.html").read_text(encoding="utf-8")
 INDEX = (DIR / "index.html").read_text(encoding="utf-8")
 
 YOUR_MAIL = f"Your mail passing DMARC since day {DATA['timeline']['mailchimp_dkim_day']}"
@@ -159,7 +159,7 @@ class NothingReal(unittest.TestCase):
         yield "data.json", (DIR / "data.json").read_text(encoding="utf-8")
         yield "report.pdf", PDF_TEXT
         main = lambda html: html[html.index("<main"):html.index("</main>")]  # the sample itself, not the site's header
-        yield "dashboard.html", main(DASH)
+        yield "dashboard/index.html", main(DASH)
         yield "index.html", main(INDEX)
         for ws in XLSX.worksheets:
             yield "records.xlsx/" + ws.title, " ".join(str(v) for r in ws.iter_rows(values_only=True) for v in r if v is not None)

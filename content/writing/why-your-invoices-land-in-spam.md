@@ -59,7 +59,7 @@ Without DMARC, providers have no instruction from you about forged mail, and you
 
 ### Check
 
-The [free checker on my site](../security.html#check) reads your domain's public records in your browser. It cannot see everything, but it catches duplicate SPF records, a missing DMARC record and, for Google Workspace and Microsoft 365, DKIM that was never switched on.
+The [free checker on my site](../../security/#check) reads your domain's public records in your browser. It cannot see everything, but it catches duplicate SPF records, a missing DMARC record and, for Google Workspace and Microsoft 365, DKIM that was never switched on.
 
 Then ask whoever handles accounts, sales and marketing for every service that sends as your business: invoices, reminders, store orders, newsletters.
 
@@ -73,4 +73,4 @@ Leave DMARC at p=none for two to four weeks and read the reports. When every rea
 
 <!-- diagram: monitor-enforce -->
 
-None of this needs new software or a large budget, just a few lines in your DNS, set up carefully and watched for a few weeks. If you would rather have someone do it with you, I [set up SPF, DKIM and DMARC for small businesses](../security.html) for a flat fee. You can see [a sample of the report you would receive](../security/sample/index.html) before deciding.
+None of this needs new software or a large budget, just a few lines in your DNS, set up carefully and watched for a few weeks. If you would rather have someone do it with you, I [set up SPF, DKIM and DMARC for small businesses](../../security/) for a flat fee. You can see [a sample of the report you would receive](../../security/sample/) before deciding.

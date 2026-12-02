@@ -240,7 +240,7 @@ test("enquiryMailto stays under the length cap, dropping the domain if it must",
 test("the link build.py bakes into the page matches enquiryMailto exactly", () => {
   const fs = require("node:fs");
   const path = require("node:path");
-  for (const file of ["security.html", "security/sample/index.html"]) {
+  for (const file of ["security/index.html", "security/sample/index.html"]) {
     const html = fs.readFileSync(path.join(__dirname, "..", file), "utf8");
     const email = html.match(/data-email="([^"]+)"/)[1];
     const hrefs = [...html.matchAll(/<a class="btn" href="([^"]+)" data-enquiry>/g)].map((m) => m[1].replace(/&amp;/g, "&"));

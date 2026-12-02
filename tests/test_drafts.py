@@ -26,7 +26,7 @@ draft: {{draft}}
 
 Body text for the draft test.
 """
-OUTPUT = ["index.html", "projects.html", "security.html", "contact.html", "404.html", "sitemap.xml",
+OUTPUT = ["index.html", "projects/index.html", "security/index.html", "contact/index.html", "404.html", "sitemap.xml",
           "writing/index.html", "writing/feed.xml"]
 
 
@@ -41,7 +41,9 @@ class DraftTest(unittest.TestCase):
                                                                          newline="\n")
         subprocess.run([sys.executable, "build.py"], cwd=self.site, check=True, capture_output=True)
         # Every built page carries the Ctrl K menu, so checking all of them covers the menu too.
-        files = OUTPUT + [str(p.relative_to(self.site)) for p in self.site.glob("writing/*.html")]
+        # Posts are built at writing/<slug>/index.html, with a redirect stub at the old writing/<slug>.html.
+        files = OUTPUT + [p.relative_to(self.site).as_posix() for p in self.site.glob("writing/*.html")]
+        files += [p.relative_to(self.site).as_posix() for p in self.site.glob("writing/*/index.html")]
         return {f: (self.site / f).read_text(encoding="utf-8") for f in set(files)}
 
     def setUp(self):
@@ -54,6 +56,7 @@ class DraftTest(unittest.TestCase):
 
     def test_draft_is_left_out_everywhere(self):
         built = self.build("true")
+        self.assertFalse((self.site / "writing" / SLUG).exists())
         self.assertFalse((self.site / "writing" / f"{SLUG}.html").exists())
         for name, text in built.items():
             self.assertNotIn(SLUG, text, name)
@@ -61,13 +64,18 @@ class DraftTest(unittest.TestCase):
 
     def test_published_post_appears_everywhere(self):
         built = self.build("false")
-        self.assertTrue((self.site / "writing" / f"{SLUG}.html").exists())
-        for name in ("index.html", "writing/index.html", "writing/feed.xml", "sitemap.xml", "contact.html"):
+        self.assertTrue((self.site / "writing" / SLUG / "index.html").exists())
+        # the old .html address redirects to the post's folder
+        self.assertIn(f'<meta http-equiv="refresh" content="0; url={SLUG}/">', built[f"writing/{SLUG}.html"])
+        for name in ("index.html", "writing/index.html", "writing/feed.xml", "sitemap.xml", "contact/index.html"):
             self.assertIn(SLUG, built[name], name)
+        self.assertIn(f"/writing/{SLUG}/</loc>", built["sitemap.xml"])
+        self.assertNotIn(f"{SLUG}.html", built["sitemap.xml"])
 
     def test_unpublishing_removes_the_old_page(self):
         self.build("false")
         self.build("true")
+        self.assertFalse((self.site / "writing" / SLUG).exists())
         self.assertFalse((self.site / "writing" / f"{SLUG}.html").exists())
 
     def test_draft_in_the_public_folder_stops_the_build(self):
@@ -90,6 +98,7 @@ class DraftTest(unittest.TestCase):
         for md in (ROOT / "content" / "drafts").glob("*.md"):
             head = md.read_text(encoding="utf-8").split("\n---\n", 1)[0]
             slug = next(l.split(": ", 1)[1] for l in head.splitlines() if l.startswith("slug: "))
+            self.assertFalse((ROOT / "writing" / slug).exists(), slug)
             self.assertFalse((ROOT / "writing" / f"{slug}.html").exists(), slug)
             self.assertNotIn(slug, (ROOT / "writing" / "feed.xml").read_text(encoding="utf-8"))
             self.assertNotIn(slug, (ROOT / "sitemap.xml").read_text(encoding="utf-8"))
