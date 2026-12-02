@@ -1,0 +1,4 @@
+# Tools run by hand, not by the build or CI. Install with:
+#   python -m pip install -r requirements-tools.txt
+# pypdfium2 renders page 2 of the sample PDF for the preview on the email security page (tools/make_previews.py).
+pypdfium2==5.15.2

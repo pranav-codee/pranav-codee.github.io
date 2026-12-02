@@ -17,37 +17,40 @@
    unless they picked a theme with the switch, which sets data-theme on <html>. */
 :root{
   color-scheme:light;
-  --bg:#F7F8FA; --card:#FFFFFF; --card-2:#EEF1F5;
+  --bg:#FAF8F5; --card:#FFFFFF; --card-2:#F1EEE9;
   --fg:#14213D; --muted:#46516B; --faint:#5E6880;
-  --rule:#D7DCE4; --rule-soft:#E6E9EF;
+  --rule:#DCD8D1; --rule-soft:#E9E5DF;
   --accent:#2F5FB8; --accent-wash:#E6EDFA;
   --ok:#17663D; --warn:#7A5000; --bad:#B42318;
   --lru:#2F5FB8; --mru:#B87708;
   --solid:#14213D; --on-solid:#FFFFFF; --on-solid-mut:#B9C3D6;
   --shadow:0 18px 50px rgba(20,33,61,.18);
+  --glow:#EAECF0;
 }
 :root[data-theme="dark"]{
   color-scheme:dark;
-  --bg:#0D1017; --card:#141924; --card-2:#1A2030;
-  --fg:#E7EAF0; --muted:#A6AEBE; --faint:#8E97AA;
-  --rule:#2A3142; --rule-soft:#1F2533;
-  --accent:#7EA2F2; --accent-wash:#18233A;
+  --bg:#000000; --card:#0E0F13; --card-2:#16181E;
+  --fg:#E6E8EC; --muted:#A6AEBE; --faint:#8E97AA;
+  --rule:#2B2E37; --rule-soft:#1D1F26;
+  --accent:#7EA2F2; --accent-wash:#111A2D;
   --ok:#5BCB93; --warn:#E3AE57; --bad:#F48A8C;
   --lru:#5B85E6; --mru:#C98A22;
-  --solid:#E7EAF0; --on-solid:#0D1017; --on-solid-mut:#3C4558;
+  --solid:#E6E8EC; --on-solid:#000000; --on-solid-mut:#3C4558;
   --shadow:0 18px 50px rgba(0,0,0,.55);
+  --glow:#141A27;
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
     color-scheme:dark;
-    --bg:#0D1017; --card:#141924; --card-2:#1A2030;
-    --fg:#E7EAF0; --muted:#A6AEBE; --faint:#8E97AA;
-    --rule:#2A3142; --rule-soft:#1F2533;
-    --accent:#7EA2F2; --accent-wash:#18233A;
+    --bg:#000000; --card:#0E0F13; --card-2:#16181E;
+    --fg:#E6E8EC; --muted:#A6AEBE; --faint:#8E97AA;
+    --rule:#2B2E37; --rule-soft:#1D1F26;
+    --accent:#7EA2F2; --accent-wash:#111A2D;
     --ok:#5BCB93; --warn:#E3AE57; --bad:#F48A8C;
     --lru:#5B85E6; --mru:#C98A22;
-    --solid:#E7EAF0; --on-solid:#0D1017; --on-solid-mut:#3C4558;
+    --solid:#E6E8EC; --on-solid:#000000; --on-solid-mut:#3C4558;
     --shadow:0 18px 50px rgba(0,0,0,.55);
+    --glow:#141A27;
   }
 }
 
@@ -120,6 +123,10 @@ main.col{padding-top:4.5rem;padding-bottom:2rem}
 .row-foot{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;flex-wrap:wrap}
 .row-links{display:flex;gap:1.1rem}
 .row-links a{font-size:.95rem;text-decoration-color:var(--faint)}
+.rows.thumbs .row{display:grid;grid-template-columns:minmax(0,1fr) 12rem;column-gap:1.75rem;align-items:start}
+.rows.thumbs .row > *{grid-column:1}
+.rows.thumbs .row-thumb{grid-column:2;grid-row:1/span 3;margin-top:.2rem;padding:.6rem;background:var(--card);border:1px solid var(--rule-soft);border-radius:8px}
+.row-thumb svg{display:block;width:100%;height:auto}
 
 /* ---------- record (label / value) ---------- */
 .record{display:grid;grid-template-columns:9.5rem minmax(0,1fr);gap:.9rem 1.25rem;margin:1.5rem 0 0}
@@ -153,6 +160,24 @@ main.col{padding-top:4.5rem;padding-bottom:2rem}
 .d-solid{fill:var(--solid)}
 .d-line{stroke:var(--faint);stroke-width:1.5;fill:none}
 .d-arrowhead{fill:var(--faint)}
+/* diagrams.py: colours come only from these classes, so every diagram follows the theme */
+.diagram .d-mono{font-family:"IBM Plex Mono","Plex Mono fallback",ui-monospace,monospace}
+.d-icon{fill:none;stroke:var(--fg);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.d-icon-bad{fill:none;stroke:var(--bad);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.d-ok{fill:var(--ok)} .d-bad{fill:var(--bad)} .t-ok{fill:var(--ok)} .t-bad{fill:var(--bad)}
+.d-mark{fill:none;stroke:var(--card);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.d-gate{fill:none;stroke:var(--rule);stroke-width:1.5;stroke-dasharray:3 4}
+.d-flow-ok{fill:none;stroke:var(--ok);stroke-width:2}
+.d-flow-bad{fill:none;stroke:var(--bad);stroke-width:2;stroke-dasharray:6 4}
+.d-fill{fill:var(--accent)} .d-dot{fill:var(--faint)}
+.d-axis{fill:none;stroke:var(--faint);stroke-width:1.5}
+.d-grid{fill:none;stroke:var(--rule-soft);stroke-width:1}
+.d-enforce{fill:none;stroke:var(--fg);stroke-width:1.25;stroke-dasharray:4 4}
+.d-series{fill:none;stroke:var(--lru);stroke-width:2;stroke-linejoin:round}
+/* a wide layout from 641 px, a tall one for phones; display:none keeps the hidden copy out of the accessibility tree */
+.fig.dg svg{max-height:none}
+.fig svg.v-tall{display:none}
+.prose .fig{margin:1.5rem 0 1.75rem}
 .tbl-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .tbl-scroll + .soft{margin-top:.75rem}
 .tbl{width:100%;border-collapse:collapse;font-size:.95rem;min-width:34rem}
@@ -213,6 +238,19 @@ main.col{padding-top:4.5rem;padding-bottom:2rem}
 
 .cta{display:flex;flex-wrap:wrap;align-items:center;gap:.9rem 1.5rem}
 .price .cta a:not(.btn){color:var(--fg);text-decoration-color:var(--faint)}
+.timeline{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1.25rem;position:relative}
+.timeline::before{content:"";position:absolute;left:1.3rem;right:calc((100% - 5rem) / 5 - 1.3rem);top:1.3rem;border-top:1.5px solid var(--rule)}
+.timeline li{position:relative;color:var(--muted);font-size:.95rem;line-height:1.5}
+.timeline .ico{display:block;box-sizing:content-box;width:1.3rem;height:1.3rem;padding:.55rem;margin-bottom:.8rem;border-radius:50%;background:var(--card);border:1.5px solid var(--rule);color:var(--fg)}
+.timeline p{margin:0}
+.timeline b{display:block;color:var(--fg);font-weight:600}
+.preview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin-top:1rem}
+.pv{position:relative;margin:0;padding:.9rem;display:flex;flex-direction:column;justify-content:space-between;gap:.7rem;background:var(--card);border:1px solid var(--rule-soft);border-radius:10px;color:var(--muted);font-size:.9rem;line-height:1.45}
+.pv:hover{border-color:var(--rule)}
+.pv svg,.pv img{display:block;width:100%;height:auto}
+.pv img{border:1px solid var(--rule-soft);border-radius:4px}
+.pv a{color:var(--fg);font-weight:600;text-decoration-color:var(--faint)}
+.pv a::after{content:"";position:absolute;inset:0;border-radius:10px} /* the whole card is the link */
 
 /* ---------- writing ---------- */
 .posts{list-style:none;margin:0;padding:0}
@@ -311,13 +349,48 @@ main.col{padding-top:4.5rem;padding-bottom:2rem}
   .posts p{grid-column:1/-1}
   .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
   .stats dd{font-size:1.4rem}
+  .fig svg.v-wide{display:none}
+  .fig svg.v-tall{display:block;max-width:26rem;margin:0 auto}
+  .rows.thumbs .row{grid-template-columns:minmax(0,1fr)}
+  .rows.thumbs .row-thumb{grid-column:1;grid-row:auto;max-width:14rem;margin:0 0 .9rem}
+  .timeline{grid-template-columns:minmax(0,1fr);gap:1.1rem}
+  .timeline::before{left:1.3rem;right:auto;top:1.3rem;bottom:1.3rem;border-top:0;border-left:1.5px solid var(--rule)}
+  .timeline li{display:grid;grid-template-columns:2.6rem minmax(0,1fr);column-gap:.9rem;align-items:center}
+  .timeline .ico{margin:0}
+  .timeline b{display:inline}
+  .preview{grid-template-columns:minmax(0,1fr)}
 }
 @media (max-width:360px){.kbd#cmdk-open{display:none} .nav{gap:.75rem} .nav a{font-size:.9rem}}
+
+/* ---------- motion ----------
+   Every effect is off with reduced motion, and the page as built is its final state.
+   The head script adds dc-wait so the home page name is hidden until site.js starts
+   the decrypt; if site.js never runs, the name appears after 1.2 s anyway. */
+@media (prefers-reduced-motion:no-preference){
+  .dc-wait .intro h1{color:transparent;animation:dc-show 0s 1.2s forwards}
+  .dc{position:relative;color:transparent}
+  .dc::after{content:attr(data-s);position:absolute;inset:0;text-align:center;color:var(--fg)}
+  ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+}
+@keyframes dc-show{to{color:var(--fg)}}
+/* A soft glow on the page background that follows a mouse. site.js adds the element and moves it
+   with a transform, at most once a frame. z-index:-1 keeps it under all content; cards keep their own
+   background. --glow is chosen so no text drops below 4.5:1 contrast over it. */
+.glow{display:none}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  .glow{display:block;position:fixed;left:0;top:0;width:320px;height:320px;margin:-160px 0 0 -160px;border-radius:50%;z-index:-1;pointer-events:none;
+    opacity:0;transition:opacity .3s;will-change:transform;background:radial-gradient(closest-side,var(--glow),transparent)}
+  .glow.on{opacity:1}
+}
 
 @media print{
   :root,:root[data-theme="dark"]{--bg:#fff;--fg:#000;--muted:#333;--faint:#555;--card:#fff;--card-2:#f3f3f3;--rule:#bbb;--rule-soft:#ddd}
   .top .nav,.tools,.skip,.foot nav,.checker,.cmdk{display:none!important}
   .sec{margin-top:2rem}
   .fig,.price{break-inside:avoid}
+  .fig svg.v-wide{display:block!important} .fig svg.v-tall{display:none!important}
   main a[href^="http"]::after{content:" (" attr(href) ")";font-size:.85em;color:#444}
+  /* the dashboard line and points print in full, whatever state the draw-in is in */
+  .chart .series{stroke-dasharray:none!important;stroke-dashoffset:0!important}
+  .chart .pt{opacity:1!important}
 }

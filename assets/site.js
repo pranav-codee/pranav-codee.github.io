@@ -7,6 +7,25 @@
 const el=(t,c,x)=>{const n=document.createElement(t);if(c)n.className=c;if(x!=null)n.textContent=x;return n;};
 const EMAIL=()=>document.body.dataset.email||"";
 
+/* ------------------------------------------------------------------ motion helpers
+   Every effect checks this when it would start. With reduced motion, or in a
+   browser too old to say, the page simply shows its final state. */
+const calm=()=>typeof matchMedia!=="function"||matchMedia("(prefers-reduced-motion: reduce)").matches;
+const CHARSETS=["ABCDEFGHIJKLMNOPQRSTUVWXYZ","abcdefghijklmnopqrstuvwxyz","0123456789"];
+/* A random letter or digit of the same kind as ch; anything else is kept as it is. */
+function scrambleChar(ch,rnd=Math.random){
+  const s=typeof ch==="string"&&ch.length===1?CHARSETS.find(x=>x.includes(ch)):null;
+  return s?s[Math.min(s.length-1,Math.floor(rnd()*s.length))]:ch;
+}
+/* When each character settles, in ms, spread evenly left to right; null for spaces. */
+function settleTimes(text,total=600){
+  const cs=[...text],m=cs.filter(c=>!/\s/.test(c)).length;let k=0;
+  return cs.map(c=>/\s/.test(c)?null:Math.round(total*++k/m));
+}
+/* Distance from (x, y) to the farthest corner of a w by h viewport. */
+const revealRadius=(x,y,w,h)=>Math.hypot(Math.max(x,w-x),Math.max(y,h-y));
+const seqDelay=(i,step=120)=>i*step;
+
 /* ------------------------------------------------------------------ copy to clipboard */
 async function copyText(t){
   try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(t);return true;}}catch(_){/* fall through */}
@@ -168,9 +187,15 @@ function setEnquiryLinks(domain){document.querySelectorAll("a[data-enquiry]").fo
 
 const LBL={pass:"OK",warn:"Weak",fail:"Problem",info:"Info",unknown:"No answer"};
 function mailLink(domain){const a=el("a",null,EMAIL());a.href=enquiryMailto(EMAIL(),domain);return a;}
+/* The full result is in the DOM and the verdict has focus before any row fades in. */
+let reveal=[];
+function cancelReveal(){reveal.forEach(a=>a.cancel());reveal=[];}
 function show(box,nodes,isErr){
+  cancelReveal();
   box.className="result"+(isErr?" err":"");box.replaceChildren(...nodes);box.hidden=false;
   const first=box.firstChild;first.tabIndex=-1;first.focus({preventScroll:false});
+  if(!calm()&&typeof first.animate==="function")reveal=nodes.map((n,i)=>n.animate(
+    [{opacity:0,transform:"translateY(4px)"},{opacity:1,transform:"none"}],{duration:240,delay:seqDelay(i),easing:"ease-out",fill:"backwards"}));
 }
 function render(box,d,a){
   const nodes=[el("p","v",d+": "+a.verdict)];
@@ -201,7 +226,7 @@ function wireChecker(){
   let seq=0;
   f.hidden=false;
   f.addEventListener("submit",async e=>{
-    e.preventDefault();
+    e.preventDefault();cancelReveal();
     const d=normalizeDomain(inp.value);
     if(!d){const m=el("p",null,"Enter a domain like yourbusiness.com, or a full email address.");m.setAttribute("role","alert");show(box,[m],true);inp.focus();return;}
     if(navigator.onLine===false){show(box,[el("p",null,failMsg(null,d))],true);return;}
@@ -226,11 +251,25 @@ function currentTheme(){
   return window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";
 }
 function labelTheme(){const b=document.getElementById("theme");if(b)b.setAttribute("aria-label",currentTheme()==="dark"?"Switch to light theme":"Switch to dark theme");}
-function toggleTheme(){
+function applyTheme(){
   const t=currentTheme()==="dark"?"light":"dark";
   document.documentElement.dataset.theme=t;
   try{localStorage.setItem("theme",t);}catch(_){/* private mode: the choice lasts for this page only */}
   labelTheme();
+}
+/* The new theme spreads as a circle from the switch. Without the View Transitions
+   API, with reduced motion, or in a hidden tab, it changes at once. */
+let vt=null;
+function toggleTheme(){
+  const doc=document;
+  if(typeof doc.startViewTransition!=="function"||calm()||doc.hidden){applyTheme();return;}
+  if(vt)vt.skipTransition(); /* finish the running one first, so fast clicks never flicker */
+  const b=doc.getElementById("theme"),r=b&&b.getBoundingClientRect(),w=innerWidth,h=innerHeight;
+  const x=r&&r.width?r.left+r.width/2:w/2,y=r&&r.height?r.top+r.height/2:h/2;
+  const t=vt=doc.startViewTransition(applyTheme);
+  t.ready.then(()=>{doc.documentElement.animate({clipPath:["circle(0px at "+x+"px "+y+"px)","circle("+revealRadius(x,y,w,h)+"px at "+x+"px "+y+"px)"]},
+    {duration:400,easing:"ease-out",pseudoElement:"::view-transition-new(root)"});},()=>{});
+  t.finished.then(()=>{if(vt===t)vt=null;},()=>{if(vt===t)vt=null;});
 }
 function wireTheme(){
   const b=document.getElementById("theme");if(!b)return;
@@ -309,11 +348,73 @@ function wireCopyButtons(){
   });
 }
 
+/* ------------------------------------------------------------------ decrypting name
+   The home page h1 resolves from random characters, left to right. Each letter is a
+   span holding the real letter (transparent, so it keeps the exact width and line
+   breaks) with the scrambled one drawn over it. Screen readers get aria-label, and
+   at the end the original text node is put back. */
+let dcStop=null;
+function wireDecrypt(){
+  if(dcStop)dcStop();
+  const h=document.querySelector(".intro h1");
+  if(!h||calm()||typeof requestAnimationFrame!=="function")return;
+  const text=h.textContent,times=settleTimes(text),spans=[],frag=document.createDocumentFragment();
+  [...text].forEach((c,i)=>{
+    if(times[i]==null){frag.append(c);return;}
+    const s=el("span","dc",c);s.setAttribute("aria-hidden","true");s.dataset.s=scrambleChar(c);
+    spans.push([s,c,times[i]]);frag.append(s);
+  });
+  h.setAttribute("aria-label",text);h.replaceChildren(frag);
+  document.documentElement.classList.remove("dc-wait");
+  let raf=0,t0=null,last=0;
+  const stop=()=>{cancelAnimationFrame(raf);h.textContent=text;h.removeAttribute("aria-label");removeEventListener("pagehide",stop);dcStop=null;};
+  const tick=now=>{
+    if(t0===null)t0=now;
+    const t=now-t0,swap=t-last>=40;if(swap)last=t;
+    let left=0;
+    for(const [s,c,at] of spans){if(t>=at)s.dataset.s=c;else{left++;if(swap)s.dataset.s=scrambleChar(c);}}
+    if(left)raf=requestAnimationFrame(tick);else stop();
+  };
+  raf=requestAnimationFrame(tick);addEventListener("pagehide",stop);dcStop=stop;
+}
+
+/* ------------------------------------------------------------------ dashboard chart
+   The line draws in the first time the chart is half visible, then the points fade
+   in. The animations are paused from the start, so the line never shows and then
+   vanishes, and they leave no fill behind: the static SVG is the final state. */
+function wireDraw(){
+  const line=document.querySelector("svg.chart polyline.series");
+  if(!line||calm()||typeof IntersectionObserver!=="function"||typeof line.animate!=="function")return;
+  const svg=line.ownerSVGElement,L=line.getTotalLength()+"px";
+  const anims=[line.animate([{strokeDasharray:L,strokeDashoffset:L},{strokeDasharray:L,strokeDashoffset:"0px"}],{duration:900,easing:"ease-in-out",fill:"backwards"})];
+  svg.querySelectorAll(".pt").forEach(p=>anims.push(p.animate([{opacity:0},{opacity:1}],{duration:200,delay:900,fill:"backwards"})));
+  anims.forEach(a=>a.pause());
+  const io=new IntersectionObserver(es=>{
+    if(es.some(e=>e.isIntersecting&&e.intersectionRatio>=.5)){io.disconnect();anims.forEach(a=>a.play());}
+  },{threshold:.5});
+  io.observe(svg);
+}
+
+/* ------------------------------------------------------------------ glow
+   A soft highlight on the page background follows a mouse. Only its transform changes,
+   at most once a frame, so nothing on the page is restyled or laid out again. It fades
+   out when the pointer leaves the window. site.css keeps it under all content. */
+function wireGlow(){
+  if(calm()||!matchMedia("(hover: hover) and (pointer: fine)").matches)return;
+  const g=el("div","glow");g.setAttribute("aria-hidden","true");document.body.appendChild(g);
+  let raf=0,x=0,y=0;
+  const move=()=>{raf=0;g.style.transform="translate("+x+"px,"+y+"px)";g.classList.add("on");};
+  addEventListener("pointermove",e=>{if(e.pointerType==="touch")return;x=e.clientX;y=e.clientY;if(!raf)raf=requestAnimationFrame(move);},{passive:true});
+  const off=()=>{cancelAnimationFrame(raf);raf=0;g.classList.remove("on");};
+  document.addEventListener("mouseout",e=>{if(!e.relatedTarget)off();});
+  addEventListener("blur",off);
+}
+
 if(typeof document!=="undefined"){
-  const run=()=>{for(const fn of [wireTheme,wireCmdk,wireClock,wireChecker,wireCopyButtons]){
+  const run=()=>{for(const fn of [wireDecrypt,wireTheme,wireCmdk,wireClock,wireChecker,wireCopyButtons,wireDraw,wireGlow]){
     try{fn();}catch(e){console.error(e);} /* one broken widget must not take the others down */
-  }};
+  }document.documentElement.classList.remove("dc-wait");};
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",run);else run();
 }
-if(typeof module!=="undefined")module.exports={enquiryMailto,MAILTO_MAX,q,lookup,analyze,outcome,normalizeDomain,unicodeName,orgDomain,cleanTxt,provider,failMsg,relToIST,matches,CFG,DnsError};
+if(typeof module!=="undefined")module.exports={enquiryMailto,MAILTO_MAX,q,lookup,analyze,outcome,normalizeDomain,unicodeName,orgDomain,cleanTxt,provider,failMsg,relToIST,matches,CFG,DnsError,scrambleChar,settleTimes,revealRadius,seqDelay};
 })();

@@ -2,7 +2,9 @@
 
 Every internal link and asset resolves, every #fragment exists, every page
 carries the same security policy and head links, nothing is inline, the sitemap
-is complete, generated files use LF line endings, and the copy has no em dashes.
+is complete, generated files use LF line endings, the copy has no em dashes,
+every SVG is labelled or hidden and takes its colours from site.css, and every
+image reserves its space.
 """
 import base64
 import hashlib
@@ -29,7 +31,7 @@ class Page(HTMLParser):
         self.tags.append((tag, a))
         if "id" in a:
             if a["id"] in self.ids:
-                errors.append(f"duplicate id {a['id']}")
+                errors.append(f"duplicate id {a['id']} (ids must be unique on a page)")
             self.ids.add(a["id"])
         for k in ("href", "src"):
             if k in a and tag not in ("base",):
@@ -65,6 +67,10 @@ for p in PAGES:
     pg.feed(p.read_text(encoding="utf-8"))
     parsed[p] = pg
 
+# Every page must carry the same boot script, so one CSP hash covers the site.
+if len({s for pg in parsed.values() for s in pg.scripts}) > 1:
+    errors.append("the inline head script differs between pages")
+
 titles = {}
 for p, pg in parsed.items():
     rel = p.relative_to(ROOT).as_posix()
@@ -75,6 +81,8 @@ for p, pg in parsed.items():
         digest = "sha256-" + base64.b64encode(hashlib.sha256(code.encode()).digest()).decode()
         if f"'{digest}'" not in csp:
             errors.append(f"{rel}: inline <script> whose hash the CSP does not allow")
+    if len(pg.scripts) != 1:
+        errors.append(f"{rel}: expected one inline script (the theme and motion boot), found {len(pg.scripts)}")
     metas = [a for t, a in pg.tags if t == "meta"]
     if not pg.tags or pg.tags[0][0] != "html" or pg.tags[0][1].get("lang") != "en-IN":
         errors.append(f"{rel}: <html lang> missing")
@@ -148,6 +156,84 @@ for f in generated:
 for f in PAGES + sorted((ROOT / "content").rglob("*.md")):
     if "\u2014" in f.read_text(encoding="utf-8"):
         errors.append(f"{f.relative_to(ROOT).as_posix()}: contains an em dash")
+
+# Images and diagrams. Every <svg> is either hidden from screen readers or labelled by a non-empty
+# <title> that is its first child; diagrams reserve their space; colours come only from classes
+# defined in site.css (a fill or stroke attribute may only be none or currentColor); every <img>
+# reserves its space and its files exist.
+css_classes = set(re.findall(r"\.([A-Za-z][\w-]*)", re.sub(r"url\([^)]*\)", "", css)))
+LITERAL_OK = {"none", "currentColor"}
+
+
+class Svgs(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.svgs, self.stack, self._title = [], [], None
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == "svg" and not self.stack:
+            self.svgs.append({"attrs": a, "first": None, "title_id": None, "title": "", "classes": set(), "colours": []})
+        if not self.stack and tag != "svg":
+            return
+        cur = self.svgs[-1]
+        if len(self.stack) == 1 and cur["first"] is None:
+            cur["first"] = tag
+            if tag == "title":
+                cur["title_id"], self._title = a.get("id"), cur
+        cur["classes"].update((a.get("class") or "").split())
+        for k in ("fill", "stroke", "stop-color", "color"):
+            if k in a and a[k] not in LITERAL_OK:
+                cur["colours"].append(f'{k}="{a[k]}"')
+        self.stack.append(tag)
+
+    def handle_startendtag(self, tag, attrs):
+        self.handle_starttag(tag, attrs)
+        if self.stack and self.stack[-1] == tag:
+            self.stack.pop()
+
+    def handle_endtag(self, tag):
+        if self.stack and self.stack[-1] == tag:
+            self.stack.pop()
+        if tag == "title":
+            self._title = None
+
+    def handle_data(self, data):
+        if self._title is not None:
+            self._title["title"] += data
+
+
+for p in PAGES:
+    rel = p.relative_to(ROOT).as_posix()
+    sv = Svgs()
+    sv.feed(p.read_text(encoding="utf-8"))
+    for i, g in enumerate(sv.svgs):
+        a = g["attrs"]
+        name = f"{rel}: <svg> #{i + 1} ({a.get('aria-labelledby') or a.get('class') or 'no class'})"
+        if a.get("aria-hidden") != "true":
+            if a.get("role") != "img":
+                errors.append(f'{name}: needs role="img" or aria-hidden="true"')
+            if g["first"] != "title" or not g["title"].strip():
+                errors.append(f"{name}: its first child must be a non-empty <title>")
+            elif not a.get("aria-labelledby") or a["aria-labelledby"] != g["title_id"]:
+                errors.append(f"{name}: aria-labelledby must point at its <title>")
+        if "diagram" in (a.get("class") or "").split():
+            for k in ("viewbox", "width", "height"):
+                if not a.get(k):
+                    errors.append(f"{name}: no {k}, so its space is not reserved")
+        for c in g["colours"]:
+            errors.append(f"{name}: literal colour {c}; use a class from site.css")
+        for c in sorted(g["classes"] - css_classes):
+            errors.append(f"{name}: class {c} is not defined in site.css")
+    for t, a in parsed[p].tags:
+        if t != "img":
+            continue
+        for k in ("width", "height", "loading"):
+            if not a.get(k):
+                errors.append(f"{rel}: <img src={a.get('src')}> has no {k}")
+        for src in [x.strip().split()[0] for x in (a.get("srcset") or "").split(",") if x.strip()]:
+            if not (p.parent / unquote(src)).resolve().exists():
+                errors.append(f"{rel}: srcset file {src} not found")
 
 if errors:
     print("\n".join(errors))

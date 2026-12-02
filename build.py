@@ -23,6 +23,8 @@ from urllib.parse import quote
 
 import markdown
 
+import diagrams
+
 ROOT = Path(__file__).parent
 SITE = "https://pranav-codee.github.io"
 REPO = "https://github.com/pranav-codee/pranav-codee.github.io"
@@ -47,9 +49,14 @@ def write(path, text):
 
 # Applies a saved theme before the first paint, so a dark-theme visitor never
 # sees a flash of the light page. It is the only inline script, and the CSP
-# below allows exactly this text by its hash.
+# below allows exactly this text by its hash. Unless the visitor asks for reduced
+# motion, it also adds the dc-wait class, which keeps the home page name hidden
+# until site.js starts the decrypt effect; site.css shows the name after 1.2 s
+# anyway, in case site.js never runs.
 THEME_BOOT = ('try{var t=localStorage.getItem("theme");'
-              'if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}')
+              'if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}'
+              'try{if(!matchMedia("(prefers-reduced-motion: reduce)").matches)'
+              'document.documentElement.classList.add("dc-wait")}catch(e){}')
 THEME_HASH = "sha256-" + base64.b64encode(hashlib.sha256(THEME_BOOT.encode()).digest()).decode()
 
 # Only the DNS-over-HTTPS resolvers are third parties, plus GoatCounter when it
@@ -188,8 +195,8 @@ def page(path, key, title, desc, body, not_found=False, published=None):
 <title>{escape(title)}</title>
 <meta name="description" content="{escape(desc)}">
 {seo}
-<meta name="theme-color" content="#F7F8FA" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0D1017" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#FAF8F5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="{up}assets/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="{up}assets/apple-touch-icon.png">
 <link rel="manifest" href="{up}site.webmanifest">
@@ -234,37 +241,39 @@ def page(path, key, title, desc, body, not_found=False, published=None):
 PROJECTS = [
     ("EPIC, IT ticketing for EPL Limited", "projects/epic.html",
      "EPL's staff raise IT requests in the browser or Microsoft Teams. I designed, built and deployed it alone during my internship, then reviewed it the way an attacker would and hardened it.",
-     "FastAPI, React, SQL Server, Entra ID", [("case study", "projects/epic.html")]),
+     "FastAPI, React, SQL Server, Entra ID", [("case study", "projects/epic.html")], "epic"),
     ("Buffer management and indexing for toyDB", "projects/toydb.html",
      "A buffer manager, slotted pages and B+ tree bulk loading for a teaching database. The bulk loader builds the index in 73 page writes, where inserting key by key makes 18,030 page updates.",
-     "C", [("case study", "projects/toydb.html"), ("source", "https://github.com/pranav-codee/toydb-storage-engine")]),
+     "C", [("case study", "projects/toydb.html"), ("source", "https://github.com/pranav-codee/toydb-storage-engine")], "toydb"),
     ("MOD-U-GO, an online exam platform", "projects/mod-u-go.html",
      "Proctored exams in the browser, built by a team of four. I wrote classrooms, the grading flow, exam auto-locking and the access rules on student data.",
-     "Node.js, React, MongoDB, Redis", [("case study", "projects/mod-u-go.html"), ("source", "https://github.com/pranav-codee/mod-u-go")]),
+     "Node.js, React, MongoDB, Redis", [("case study", "projects/mod-u-go.html"), ("source", "https://github.com/pranav-codee/mod-u-go")], "modugo"),
     ("Order book simulator", None,
      "A C++ limit order book with price-time priority, built by a team of four. I wrote the matching engine, fixed a rotation bug that crashed it, and halved run time on a one-million-order workload.",
-     "C++", [("source", "https://github.com/Abhinav-Kumar2/orderbook-simulator")]),
+     "C++", [("source", "https://github.com/Abhinav-Kumar2/orderbook-simulator")], None),
     ("BunkCheck", None,
      "A Flutter app for tracking attendance per course, with warnings before attendance drops below the required level, charts, exam dates and CSV export.",
-     "Flutter, Dart", [("source", "https://github.com/pranav-codee/attendance2")]),
+     "Flutter, Dart", [("source", "https://github.com/pranav-codee/attendance2")], None),
     ("KernelKraft", None,
      "An earliest-deadline-first scheduler for the xv6 kernel, with priority donation through pipes. With Atharv Dhuvad and Ridham Shah.",
-     "C, xv6", []),
+     "C, xv6", [], None),
     ("Email security scanner", None,
      "A Python tool that reads a business's public DNS records, TLS certificate and homepage, and writes a plain-language summary. The domain checker on this site is a small version of it.",
-     "Python", [("try the checker", "security.html#check")]),
+     "Python", [("try the checker", "security.html#check")], None),
 ]
 
 
-def rows(items, h="h3"):
+def rows(items, h="h3", thumbs=False):
+    """Project rows. With thumbs, a row whose project names a diagram (the sixth field) shows it as a thumbnail."""
     out = []
-    for title, href, desc, stack, links in items:
+    for title, href, desc, stack, links, pic in items:
         name = f'<a href="{{up}}{href}">{escape(title)}</a>' if href else escape(title)
         ls = " ".join(f'<a href="{h if h.startswith("http") else "{up}" + h}">{l}</a>' for l, h in links)
-        out.append(f'<li class="row"><div class="row-head"><{h} class="row-title">{name}</{h}></div>'
+        t = f'<div class="row-thumb">{diagrams.thumb(pic, "th-" + pic)}</div>' if thumbs and pic else ""
+        out.append(f'<li class="row">{t}<div class="row-head"><{h} class="row-title">{name}</{h}></div>'
                    f'<p>{escape(desc)}</p><div class="row-foot"><span class="mono">{escape(stack)}</span>'
                    f'<span class="row-links">{ls}</span></div></li>')
-    return '<ul class="rows">' + "".join(out) + "</ul>"
+    return f'<ul class="rows{" thumbs" if thumbs else ""}">' + "".join(out) + "</ul>"
 
 
 # ---------------------------------------------------------------- BUFFER CHART
@@ -300,15 +309,15 @@ def buffer_chart():
 HOME = f"""
 <section class="intro">
   <div class="id"><h1>Pranav H Nair</h1><p class="sub">Computer science at IIT Jodhpur. Backend systems and security.</p></div>
-  <p>I build backend systems and then try to break them. At EPL Limited I designed and built the company's IT ticketing platform on my own, then reviewed it the way an attacker would and hardened it. I've also built buffer management and indexing for toyDB, and I'm doing research on verifiable retrieval at SPriT Lab.</p>
-  <p class="soft">I'm open to summer 2027 internships, and to remote part-time work during the semester. Separately, I fix email security for small businesses.</p>
+  <p>I build backend systems, then try to break them.</p>
+  <p class="soft">I'm open to summer 2027 internships, and to remote part-time work during the semester.</p>
   <p class="status mono"><span class="dot" aria-hidden="true"></span>open to internships<span class="clock" id="clock" hidden>India <b id="clock-time"></b> <span id="clock-rel"></span></span></p>
   <p class="links"><a href="{GITHUB}">GitHub</a><a href="{LINKEDIN}">LinkedIn</a><a href="mailto:{EMAIL}">{EMAIL}</a></p>
 </section>
 
 <section class="sec">
   {lead("Work")}
-  {rows(PROJECTS[:3])}
+  {rows(PROJECTS[:3], thumbs=True)}
   <p class="more"><a href="{{up}}projects.html">all {len(PROJECTS)} projects</a></p>
 </section>
 
@@ -393,7 +402,7 @@ EPIC = case_head("EPIC", "An IT ticketing platform for EPL Limited's staff, buil
 <section class="sec">
   <h2 class="lead">Architecture</h2>
   <figure class="fig">
-    <svg class="diagram" viewBox="0 0 440 404" role="img" aria-labelledby="arch-t">
+    <svg class="diagram" viewBox="0 0 440 404" width="440" height="404" role="img" aria-labelledby="arch-t">
       <title id="arch-t">EPIC's architecture. Staff use a React web app or Microsoft Teams and sign in through Microsoft Entra ID. Requests pass through Nginx to a FastAPI service on Gunicorn with role checks, an SLA engine and an insert-only audit log, which stores data in Microsoft SQL Server on EPL's own servers.</title>
       <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="d-arrowhead"/></marker></defs>
       <rect x="20" y="20" width="180" height="56" class="d-box"/>
@@ -521,7 +530,7 @@ MUG = case_head("MOD-U-GO", "An online exam platform. Teachers create exams, stu
 SECURITY = f"""
 <header class="case-head">
   <h1>Email security for small businesses</h1>
-  <p class="sub">SPF, DKIM and DMARC are three public settings that let mail providers tell your real emails from forged ones. When they are missing or broken, invoices and order emails are more likely to land in spam, and someone else can more easily send email that looks like it came from you.</p>
+  <p class="sub">SPF, DKIM and DMARC are three public settings that help mail providers tell your email from forgeries. Without them, invoices land in spam more often, and forging your address is easier.</p>
 </header>
 
 <section class="sec" aria-labelledby="check">
@@ -538,56 +547,53 @@ SECURITY = f"""
   <noscript><p>The checker runs in your browser and needs JavaScript. Without it, write to <a href="{ENQUIRY_HREF}">{EMAIL}</a> with your domain and I'll send the same summary.</p></noscript>
 </section>
 
+<section class="sec">
+  {lead("How they protect you")}
+  {diagrams.checkpoints("sec-cp")}
+</section>
+
+<section class="sec">
+  {lead("How it works")}
+  <ol class="timeline">
+    <li>{diagrams.icon_svg("check")}<p><b>I check</b> your domain's public records.</p></li>
+    <li>{diagrams.icon_svg("summary")}<p><b>You read</b> a free one-page summary.</p></li>
+    <li>{diagrams.icon_svg("screen")}<p><b>We fix it</b> on a screen-share, with you logged in.</p></li>
+    <li>{diagrams.icon_svg("rupee")}<p><b>You pay</b> once SPF and DKIM pass and DMARC is live.</p></li>
+    <li>{diagrams.icon_svg("enforce")}<p><b>I enforce DMARC</b> once every service passes.</p></li>
+  </ol>
+</section>
+
 <section class="sec" aria-labelledby="price">
   <h2 class="lead" id="price">Price</h2>
   <div class="price">
     <p class="amt">₹2,999 <span class="mono">one domain, flat fee</span></p>
     <ul class="plain">
-      <li>SPF, DKIM and DMARC set up for your email provider</li>
-      <li>Every service that sends mail as you accounted for</li>
-      <li>A follow-up about three weeks later to switch DMARC to enforcement</li>
+      <li>SPF, DKIM and DMARC, set up for your provider</li>
+      <li>Every service that sends as you, covered</li>
+      <li>Switching DMARC to enforcement about three weeks later</li>
       <li>A short before-and-after report</li>
     </ul>
-    <p>You pay after the setup call, once SPF and DKIM pass and DMARC is live, by UPI or bank transfer. You get an invoice. Larger setups, with several domains or many sending services, are quoted before we start.</p>
+    <p>You pay after the setup call, once SPF and DKIM pass and DMARC is live, by UPI or bank transfer, and you get an invoice. Several domains or many sending services are quoted first.</p>
     <p class="cta"><a class="btn" href="{ENQUIRY_HREF}" data-enquiry>Ask about your domain</a><a href="{{up}}security/sample/index.html">See a sample report</a></p>
   </div>
-</section>
-
-<section class="sec">
-  {lead("What the three records do")}
-  <dl class="record">
-    <dt>SPF</dt><dd>The list of servers allowed to send email for your domain. Mail from anywhere else can be flagged.</dd>
-    <dt>DKIM</dt><dd>A signature on each email, checked against a public key, that shows the message came from you and wasn't altered.</dd>
-    <dt>DMARC</dt><dd>Your instruction to mail providers on what to do when a message fails both: deliver it, send it to spam, or refuse it.</dd>
-  </dl>
-</section>
-
-<section class="sec">
-  {lead("How it works")}
-  <ol class="steps">
-    <li><b>I check</b> your domain's public records, the same ones every mail server reads.</li>
-    <li><b>You read</b> a one-page summary of what's wrong and why it matters. Free.</li>
-    <li><b>We fix it together</b> on a screen-share. You stay logged in and approve each change.</li>
-    <li><b>You pay</b> once SPF and DKIM pass and DMARC is live.</li>
-    <li><b>I switch on enforcement</b> about three weeks later, once reports show every service you use passes. Included in the fee.</li>
-  </ol>
+  <!--PREVIEW-->
 </section>
 
 <section class="sec">
   {lead("Who does the work")}
-  <p>I do, from the first email to the last check. I'm Pranav H Nair, and I study computer science at IIT Jodhpur. As an intern at EPL Limited I built the company's IT ticketing platform and <a href="{{up}}projects/epic.html">the security controls that protect it</a>. I usually reply within a day.</p>
+  <p>I do: Pranav H Nair, a computer science student at IIT Jodhpur. As an intern at EPL Limited I built the IT ticketing platform and <a href="{{up}}projects/epic.html">its security controls</a>. I usually reply within a day.</p>
 </section>
 
 <section class="sec" aria-labelledby="questions">
   <h2 class="lead" id="questions">Questions</h2>
   <div class="faq">
-    <details><summary>Will this stop my email from working?</summary><p>No. DMARC starts in monitoring mode, so nothing is blocked. After about three weeks, once reports show that every service you use passes, I switch it to blocking forgeries. That follow-up is part of the fee.</p></details>
-    <details><summary>What if a change causes a problem?</summary><p>Every change is a DNS record, and I write down the old value before changing anything, so any step can be undone in minutes.</p></details>
-    <details><summary>Do you need my passwords?</summary><p>No. We do it on a screen-share. You stay logged in to your domain and email accounts and make or approve each change. I never ask for or keep a password.</p></details>
-    <details><summary>How long does it take?</summary><p>About an hour on a call for one domain. A new DKIM key can take a little longer to be visible everywhere.</p></details>
-    <details><summary>Do you test my website or systems?</summary><p>Not without your written permission. Before you agree to anything, I only look at public records, the same ones any mail server reads.</p></details>
-    <details><summary>What if my team wants to do it themselves?</summary><p>That's fine. The summary is free and says exactly what to change.</p></details>
-    <details><summary>What can the checker on this page miss?</summary><p>It reads only public DNS. It can't see DKIM keys under a custom selector, and it doesn't count SPF's ten-lookup limit. The free summary covers both.</p></details>
+    <details><summary>Will this stop my email from working?</summary><p>No. DMARC starts in monitoring mode, blocking nothing. I switch on blocking about three weeks later, once every service passes, as part of the fee.</p></details>
+    <details><summary>What if a change causes a problem?</summary><p>I note each record's old value first, so any step can be undone in minutes.</p></details>
+    <details><summary>Do you need my passwords?</summary><p>No. You stay logged in and approve each change on a screen-share. I never ask for or keep one.</p></details>
+    <details><summary>How long does it take?</summary><p>About an hour on a call per domain. A new DKIM key can take longer to show everywhere.</p></details>
+    <details><summary>Do you test my website or systems?</summary><p>Not without your written permission. Until then I read only public records, as any mail server does.</p></details>
+    <details><summary>Can my team do it themselves?</summary><p>Yes. The free summary says exactly what to change.</p></details>
+    <details><summary>What can the checker miss?</summary><p>DKIM keys under a custom selector, and SPF's ten-lookup limit. The free summary covers both.</p></details>
   </div>
 </section>
 """
@@ -667,7 +673,8 @@ def load_posts():
         # Wide tables and code scroll sideways on a phone, so keyboard users must be able to focus them.
         html = re.sub(r"<table>.*?</table>", lambda m: '<section class="tbl-scroll" tabindex="0" aria-label="Table">' + m.group(0) + "</section>", html, flags=re.S)
         html = html.replace("<pre>", '<pre tabindex="0">')
-        prose = re.sub(r"\]\([^)]*\)", "]", text)  # link targets aren't read aloud
+        html = diagrams.expand(html, meta["slug"])  # <!-- diagram: name --> lines become figures
+        prose = re.sub(r"\]\([^)]*\)", "]", re.sub(r"<!--.*?-->", "", text, flags=re.S))  # link targets and comments aren't read
         words = len(re.findall(r"[A-Za-z0-9][^\s]*", prose))
         posts.append({"title": meta["title"], "slug": meta["slug"], "date": date.fromisoformat(meta["date"]),
                       "description": meta["description"], "html": html, "words": words,
@@ -833,6 +840,21 @@ SAMPLE_STATS_NOTE = (f"Your mail means the three services that send as the domai
                      f"Forged messages spotted counts the forged messages found in the reports. Until day {S_T['enforcement_day']} "
                      f"the policy was p=none, so they were only reported; from day {S_T['enforcement_day']}, providers were asked "
                      f"to send them to spam.")
+# The preview beside the price on security.html: the dashboard's line, drawn from data.json, and the
+# top of page 2 of the PDF, made by tools/make_previews.py. The image's size is fixed here, and
+# tests/test_diagrams.py checks it against the file.
+PREVIEW_IMG = ("security/sample/report-page-2.webp", "security/sample/report-page-2@2x.webp", 360, 158)
+
+
+def sample_preview():
+    src, src2, w, h = PREVIEW_IMG
+    chart = diagrams.mini_chart("pv-chart", SAMPLE["days"], S_T["enforcement_day"], "Preview of the sample dashboard. " + chart_summary())
+    return f"""<div class="preview">
+    <figure class="pv">{chart}<figcaption><a href="{{up}}security/sample/dashboard.html">Sample dashboard</a></figcaption></figure>
+    <figure class="pv"><img src="{{up}}{src}" srcset="{{up}}{src} 1x, {{up}}{src2} 2x" width="{w}" height="{h}" loading="lazy" alt="Top of page 2 of the sample report, under the label Sample for a fictional business: the summary for the owner, starting with what was wrong."><figcaption><a href="{{up}}security/sample/index.html">Sample report</a></figcaption></figure>
+  </div>"""
+
+
 SAMPLE_INDEX = f"""
 {SAMPLE_FLAG}
 <header class="case-head">
@@ -921,6 +943,7 @@ SAMPLE_DASHBOARD = f"""
 
 # ---------------------------------------------------------------- BUILD
 HOME = HOME.replace("<!--POSTS-->", post_list())
+SECURITY = SECURITY.replace("<!--PREVIEW-->", sample_preview())
 
 DESC_HOME = "Pranav H Nair studies computer science at IIT Jodhpur and builds backend systems with security in mind. Projects, writing, and email security fixes for small businesses."
 page("index.html", "home", "Pranav H Nair, IIT Jodhpur", DESC_HOME, HOME)
@@ -941,7 +964,7 @@ write(ROOT / "writing" / "feed.xml", atom_feed())
 write(ROOT / "assets" / "favicon.svg", FAVICON)
 write(ROOT / "site.webmanifest", json.dumps({
     "name": AUTHOR, "short_name": "Pranav", "start_url": "/", "display": "browser",
-    "background_color": "#F7F8FA", "theme_color": "#14213D",
+    "background_color": "#FAF8F5", "theme_color": "#14213D",
     "icons": [{"src": "/assets/icon-192.png", "sizes": "192x192", "type": "image/png"},
               {"src": "/assets/icon-512.png", "sizes": "512x512", "type": "image/png"}]}, indent=2) + "\n")
 write(ROOT / "sitemap.xml",

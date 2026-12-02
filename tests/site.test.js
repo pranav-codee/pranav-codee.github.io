@@ -266,3 +266,70 @@ test("the Ctrl K filter matches every word, in any order", () => {
   assert.ok(S.matches(t, "pricing email"));
   assert.ok(!S.matches(t, "email github"));
 });
+
+// ---------------------------------------------------------------- motion
+test("scrambleChar keeps the kind of each character and leaves the rest alone", () => {
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+  for (let i = 0; i < 500; i++) {
+    assert.match(S.scrambleChar("P", rnd), /^[A-Z]$/);
+    assert.match(S.scrambleChar("r", rnd), /^[a-z]$/);
+    assert.match(S.scrambleChar("7", rnd), /^[0-9]$/);
+  }
+  assert.equal(S.scrambleChar("Z", () => 0.9999999), "Z", "the top of the range stays in the set");
+  assert.equal(S.scrambleChar("Q", () => 1), "Z", "rnd() of exactly 1 can't run past the end");
+  assert.equal(S.scrambleChar("a", () => 0), "a");
+  for (const c of [" ", ".", "-", "é", "₹", ""]) assert.equal(S.scrambleChar(c, () => 0.5), c);
+});
+
+test("settleTimes settles the name left to right, ending at the total", () => {
+  const t = S.settleTimes("Pranav H Nair");
+  assert.equal(t.length, 13);
+  assert.equal(t[6], null);
+  assert.equal(t[8], null);
+  const letters = t.filter((x) => x !== null);
+  assert.equal(letters.length, 11);
+  for (let i = 1; i < letters.length; i++) assert.ok(letters[i] > letters[i - 1], "strictly increasing");
+  assert.equal(letters[letters.length - 1], 600);
+  assert.equal(letters[0], Math.round(600 / 11));
+  assert.deepEqual(S.settleTimes("ab", 100), [50, 100]);
+});
+
+test("revealRadius reaches the farthest corner of the viewport", () => {
+  assert.equal(S.revealRadius(0, 0, 300, 400), 500);
+  assert.equal(S.revealRadius(300, 400, 300, 400), 500);
+  assert.equal(S.revealRadius(150, 200, 300, 400), 250);
+  // a theme button near the top right of a phone screen
+  assert.equal(S.revealRadius(350, 30, 390, 844), Math.hypot(350, 814));
+  // a button scrolled above the viewport still covers it all
+  assert.equal(S.revealRadius(1300, -40, 1366, 768), Math.hypot(1300, 808));
+});
+
+test("seqDelay spaces the checker rows 120 ms apart", () => {
+  assert.deepEqual([0, 1, 2, 6].map((i) => S.seqDelay(i)), [0, 120, 240, 720]);
+  assert.equal(S.seqDelay(3, 50), 150);
+});
+
+test("the head script keeps the theme logic and adds dc-wait only when motion is allowed", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  const code = html.match(/<script>([^<]+)<\/script>/)[1];
+  const crypto = require("node:crypto");
+  const hash = "sha256-" + crypto.createHash("sha256").update(code).digest("base64");
+  assert.ok(html.includes(`'${hash}'`), "the CSP allows the script by its hash");
+  const run = (saved, reduce, hasMM = true) => {
+    const classes = new Set(), dataset = {};
+    const env = {
+      localStorage: { getItem: () => saved },
+      document: { documentElement: { dataset, classList: { add: (c) => classes.add(c) } } },
+    };
+    if (hasMM) env.matchMedia = (q) => ({ matches: q === "(prefers-reduced-motion: reduce)" && reduce });
+    new Function(...Object.keys(env), code)(...Object.values(env));
+    return { theme: dataset.theme, wait: classes.has("dc-wait") };
+  };
+  assert.deepEqual(run("dark", false), { theme: "dark", wait: true });
+  assert.deepEqual(run("light", true), { theme: "light", wait: false });
+  assert.deepEqual(run("purple", false), { theme: undefined, wait: true });
+  assert.deepEqual(run(null, false, false), { theme: undefined, wait: false });
+});
