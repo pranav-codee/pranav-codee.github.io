@@ -246,7 +246,144 @@ test("the link build.py bakes into the page matches enquiryMailto exactly", () =
     const hrefs = [...html.matchAll(/<a class="btn" href="([^"]+)" data-enquiry>/g)].map((m) => m[1].replace(/&amp;/g, "&"));
     assert.ok(hrefs.length >= 1, file + " has an enquiry button");
     for (const h of hrefs) assert.equal(h, S.enquiryMailto(email), file);
+    // and the Gmail and Outlook links under each button match enquiryGmail and enquiryOutlook
+    const web = (kind) => [...html.matchAll(new RegExp(`<a href="([^"]+)" data-enquiry-web="${kind}"`, "g"))].map((m) => m[1].replace(/&amp;/g, "&"));
+    assert.deepEqual(web("gmail"), hrefs.map(() => S.enquiryGmail(email)), file);
+    assert.deepEqual(web("outlook"), hrefs.map(() => S.enquiryOutlook(email)), file);
   }
+});
+
+// The same domains through enquiry.py, which build.py uses, and through site.js, which rewrites the
+// links once the checker knows the domain: every URL must match character for character.
+const ENQUIRY_CASES = [null, "kumarspices.example", "münchen-bäckerei.de", "उदाहरण.भारत",
+  "a&b?c=d#e+f%g h/x.example", "ü".repeat(400) + ".example"];
+
+// [mailto, Gmail, Outlook] for each case, as enquiry.py builds them.
+function enquiryFromPython(cases) {
+  const { spawnSync } = require("node:child_process");
+  const path = require("node:path");
+  const py = `import json, sys
+from enquiry import enquiry_mailto, enquiry_gmail, enquiry_outlook
+email, cases = json.loads(sys.stdin.read())
+print(json.dumps([[f(email, d) for f in (enquiry_mailto, enquiry_gmail, enquiry_outlook)] for d in cases]))`;
+  const r = spawnSync(process.env.PYTHON || "python", ["-c", py], {
+    cwd: path.join(__dirname, ".."), input: JSON.stringify([ME, cases]), encoding: "utf8",
+    env: { ...process.env, PYTHONIOENCODING: "utf-8", PYTHONUTF8: "1" },
+  });
+  assert.equal(r.status, 0, r.stderr);
+  return JSON.parse(r.stdout);
+}
+
+test("enquiry.py and site.js build identical mailto, Gmail and Outlook URLs", () => {
+  const fromPy = enquiryFromPython(ENQUIRY_CASES);
+  ENQUIRY_CASES.forEach((d, i) => {
+    assert.deepEqual(fromPy[i], [S.enquiryMailto(ME, d), S.enquiryGmail(ME, d), S.enquiryOutlook(ME, d)], String(d));
+  });
+});
+
+test("the Gmail and Outlook links are compose URLs with the mailto's subject and body", () => {
+  for (const d of ENQUIRY_CASES) {
+    const m = parseMailto(S.enquiryMailto(ME, d));
+    const g = new URL(S.enquiryGmail(ME, d));
+    const o = new URL(S.enquiryOutlook(ME, d));
+    assert.equal(g.origin + g.pathname, "https://mail.google.com/mail/");
+    assert.equal(g.searchParams.get("view"), "cm");
+    assert.equal(g.searchParams.get("fs"), "1");
+    assert.equal(o.origin + o.pathname, "https://outlook.live.com/mail/0/deeplink/compose");
+    for (const [u, subj] of [[g, "su"], [o, "subject"]]) {
+      assert.equal(u.searchParams.get("to"), ME);
+      assert.equal(u.searchParams.get(subj), m.subject, String(d));
+      assert.equal(u.searchParams.get("body"), m.body, String(d));
+      assert.equal(u.searchParams.get("body").split("\r\n").length, 4, "the body keeps its line breaks");
+    }
+    // line breaks are sent as %0D%0A, and nothing in the subject or body is left unencoded
+    for (const u of [S.enquiryGmail(ME, d), S.enquiryOutlook(ME, d)]) {
+      assert.ok(u.includes("%0D%0A"), u);
+      assert.ok(!/[\s#]/.test(u), "no raw spaces, line breaks or # in " + u);
+    }
+  }
+  // a domain too long for the mailto is dropped from all three, so they still agree
+  const huge = "ü".repeat(400) + ".example";
+  assert.equal(S.enquiryGmail(ME, huge), S.enquiryGmail(ME));
+  assert.equal(S.enquiryOutlook(ME, huge), S.enquiryOutlook(ME));
+});
+
+// Just enough of the DOM for el() and wireCopy(): elements with children, text, attributes and listeners.
+function withFakeDocument(fn) {
+  class Node {
+    constructor(tag) { this.tagName = tag.toUpperCase(); this.childNodes = []; this.attrs = {}; this.dataset = {}; this.className = ""; this.listeners = {}; }
+    set textContent(v) { this.childNodes = [String(v)]; }
+    get textContent() { return this.childNodes.map((c) => (typeof c === "string" ? c : c.textContent)).join(""); }
+    append(...xs) { this.childNodes.push(...xs); }
+    setAttribute(k, v) { this.attrs[k] = String(v); }
+    getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; }
+    addEventListener(t, f) { (this.listeners[t] ||= []).push(f); }
+    *walk() { for (const c of this.childNodes) if (typeof c !== "string") { yield c; yield* c.walk(); } }
+    // the text a sighted visitor sees: the offscreen "(opens in a new tab)" left out
+    get seen() { return this.childNodes.map((c) => (typeof c === "string" ? c : c.className === "offscreen" ? "" : c.seen)).join(""); }
+  }
+  const before = globalThis.document;
+  globalThis.document = { createElement: (t) => new Node(t) };
+  try { return fn(); } finally { if (before === undefined) delete globalThis.document; else globalThis.document = before; }
+}
+
+test("the checker result's mailto link has the web-mail line under it, all three on the checked domain", () => {
+  const cases = ENQUIRY_CASES.filter((d) => d != null);
+  const fromPy = enquiryFromPython(cases);
+  cases.forEach((d, i) => withFakeDocument(() => {
+    const nodes = S.nextSteps(d, { help: true }, ME);
+    assert.equal(nodes.length, 2, "the next-step line, then the web-mail line");
+    const [nx, line] = nodes;
+    const all = (n) => [...n.walk()];
+    const mail = all(nx).filter((n) => n.tagName === "A");
+    assert.equal(mail.length, 1);
+    assert.equal(mail[0].dataset.enquiry, "", "marked so setEnquiryLinks keeps it on the checked domain");
+    assert.equal(line.tagName, "P");
+    assert.equal(line.className, "webmail");
+    assert.equal(line.seen.trim(), "No mail app? Open in Gmail · Outlook · copy address");
+    const web = (k) => all(line).filter((n) => n.dataset.enquiryWeb === k);
+    const [g] = web("gmail"), [o] = web("outlook");
+    // exactly what enquiry.py builds for this domain, which is what the price box links become
+    assert.deepEqual([mail[0].href, g.href, o.href], fromPy[i], String(d));
+    for (const a of [g, o]) {
+      assert.equal(a.tagName, "A");
+      assert.equal(a.target, "_blank");
+      assert.equal(a.rel, "noopener noreferrer");
+      assert.ok(all(a).some((n) => n.className === "offscreen" && n.textContent === " (opens in a new tab)"));
+    }
+    // all three carry the same recipient, subject and body
+    const m = parseMailto(mail[0].href);
+    for (const [u, subj] of [[new URL(g.href), "su"], [new URL(o.href), "subject"]]) {
+      assert.equal(u.searchParams.get("to"), ME);
+      assert.equal(u.searchParams.get(subj), m.subject, String(d));
+      assert.equal(u.searchParams.get("body"), m.body, String(d));
+    }
+    // the copy button: the same markup as the price box's, wired to copy the address
+    const [b] = all(line).filter((n) => n.tagName === "BUTTON");
+    assert.equal(b.type, "button");
+    assert.equal(b.className, "linkbtn");
+    assert.equal(b.dataset.copy, ME);
+    assert.equal(b.listeners.click?.length, 1);
+    const [st] = all(line).filter((n) => n.className === "copied mono");
+    assert.equal(st.getAttribute("role"), "status");
+  }));
+  // no web-mail line when the result doesn't offer to write
+  withFakeDocument(() => {
+    assert.equal(S.nextSteps("example.com", { help: false }, ME).length, 1);
+    assert.equal(S.nextSteps("example.com", { help: false, unknown: true }, ME).length, 1);
+  });
+});
+
+test("the checker result's web-mail line matches the one build.py bakes under the buttons", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const html = fs.readFileSync(path.join(__dirname, "..", "security", "index.html"), "utf8");
+  const baked = html.match(/<p class="webmail">([\s\S]*?)<\/p>/)[1]
+    .replace(/<span class="offscreen">[^<]*<\/span>/g, "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+  withFakeDocument(() => {
+    const [, line] = S.nextSteps("example.com", { help: true }, ME);
+    assert.equal(line.seen.replace(/\s+/g, " ").trim(), baked);
+  });
 });
 
 // ---------------------------------------------------------------- clock and menu

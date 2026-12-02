@@ -168,25 +168,60 @@ function analyze(r){
 }
 
 /* ------------------------------------------------------------------ enquiry email
-   A mailto link with the subject and a short form already filled in. build.py
-   bakes the generic version into every [data-enquiry] link, so it works without
-   JavaScript; once the checker knows the domain, the links are rewritten with it.
-   build.py's enquiry_mailto() must produce the same string; a test checks that. */
+   The enquiry email with the subject and a short form already filled in: a mailto link for the
+   [data-enquiry] buttons and the checker result, and Gmail and Outlook compose links
+   ([data-enquiry-web]) under each for people with no mail app, for whom mailto does nothing.
+   build.py bakes the buttons' generic versions in, so they work without JavaScript; once the checker
+   knows the domain, the result is built with it and every enquiry link on the page is rewritten.
+   enquiry.py builds the same strings in Python; a test checks they agree exactly. */
 const ENQUIRY_LINES=["Domain:","Email provider (Google Workspace, Microsoft 365, Zoho, other, not sure):",
   "Services that send email for us (invoicing, newsletters, online store, other):","Best time for a call:"];
 const MAILTO_MAX=1900; /* stays well inside what mail clients and browsers accept */
-function enquiryMailto(email,domain){
-  const build=d=>{const lines=ENQUIRY_LINES.slice();if(d)lines[0]="Domain: "+d;
-    return"mailto:"+email+"?subject="+encodeURIComponent(d?"Email security for "+d:"Email security for my business")+
-      "&body="+encodeURIComponent(lines.join("\r\n"));};
+const enc=encodeURIComponent;
+function enquiryText(d){const lines=ENQUIRY_LINES.slice();if(d)lines[0]="Domain: "+d;
+  return{subject:d?"Email security for "+d:"Email security for my business",body:lines.join("\r\n")};}
+const mailtoOf=(email,t)=>"mailto:"+email+"?subject="+enc(t.subject)+"&body="+enc(t.body);
+/* A domain so long that the mailto link would pass MAILTO_MAX is left out, so all three links
+   always carry the same subject and body. */
+function enquiryParts(email,domain){
   const d=domain==null?"":String(domain).trim();
-  const url=build(d);
-  return url.length<MAILTO_MAX?url:build("");
+  const t=enquiryText(d);
+  return mailtoOf(email,t).length<MAILTO_MAX?t:enquiryText("");
 }
-function setEnquiryLinks(domain){document.querySelectorAll("a[data-enquiry]").forEach(a=>{a.href=enquiryMailto(EMAIL(),domain);});}
+function enquiryMailto(email,domain){return mailtoOf(email,enquiryParts(email,domain));}
+function enquiryGmail(email,domain){const t=enquiryParts(email,domain);
+  return"https://mail.google.com/mail/?view=cm&fs=1&to="+enc(email)+"&su="+enc(t.subject)+"&body="+enc(t.body);}
+function enquiryOutlook(email,domain){const t=enquiryParts(email,domain);
+  return"https://outlook.live.com/mail/0/deeplink/compose?to="+enc(email)+"&subject="+enc(t.subject)+"&body="+enc(t.body);}
+const WEB_MAIL={gmail:enquiryGmail,outlook:enquiryOutlook};
+function setEnquiryLinks(domain){
+  document.querySelectorAll("a[data-enquiry]").forEach(a=>{a.href=enquiryMailto(EMAIL(),domain);});
+  document.querySelectorAll("a[data-enquiry-web]").forEach(a=>{const f=WEB_MAIL[a.dataset.enquiryWeb];if(f)a.href=f(EMAIL(),domain);});
+}
 
 const LBL={pass:"OK",warn:"Weak",fail:"Problem",info:"Info",unknown:"No answer"};
-function mailLink(domain){const a=el("a",null,EMAIL());a.href=enquiryMailto(EMAIL(),domain);return a;}
+/* The checker result's mailto link and the web-mail line under it, built from the same functions as the
+   price box links and marked the same way, so setEnquiryLinks keeps all of them on the checked domain. */
+function mailLink(email,domain){const a=el("a",null,email);a.href=enquiryMailto(email,domain);a.dataset.enquiry="";return a;}
+function webmailLine(email,domain){
+  const p=el("p","webmail");
+  const link=(kind,label)=>{const a=el("a",null,label);a.href=WEB_MAIL[kind](email,domain);a.dataset.enquiryWeb=kind;
+    a.target="_blank";a.rel="noopener noreferrer";a.append(el("span","offscreen"," (opens in a new tab)"));return a;};
+  const b=el("button","linkbtn","copy address");b.type="button";b.dataset.copy=email;
+  const st=el("span","copied mono");st.setAttribute("role","status");
+  wireCopy(b,()=>b.dataset.copy,st);
+  p.append("No mail app? Open in ",link("gmail","Gmail")," · ",link("outlook","Outlook")," · ",b," ",st);
+  return p;
+}
+/* What to do next, under the checks: write for help (with the web-mail line), or nothing urgent. */
+function nextSteps(d,a,email){
+  const nx=el("p","next");
+  if(a.help){nx.append("Want it fixed? Write to ",mailLink(email,d)," and I'll send a free summary. The email opens with your domain filled in.");
+    return[nx,webmailLine(email,d)];}
+  nx.textContent=a.unknown?"Run the check again in a minute to fill in the gaps."
+    :"Nothing urgent. When you add a new email tool, add it to SPF and turn on its DKIM signing.";
+  return[nx];
+}
 /* The full result is in the DOM and the verdict has focus before any row fades in. */
 let reveal=[];
 function cancelReveal(){reveal.forEach(a=>a.cancel());reveal=[];}
@@ -201,11 +236,7 @@ function render(box,d,a){
   const nodes=[el("p","v",d+": "+a.verdict)];
   a.checks.forEach(c=>{const r=el("div","chk");r.append(el("div","what",c.what),el("div","st "+c.state,LBL[c.state]));
     const b=el("div");b.append(el("p",null,c.text));if(c.rec)b.append(el("div","rec",c.rec));r.append(b);nodes.push(r);});
-  const nx=el("p","next");
-  if(a.help)nx.append("Want it fixed? Write to ",mailLink(d)," and I'll send a free summary. The email opens with your domain filled in.");
-  else if(a.unknown)nx.textContent="Run the check again in a minute to fill in the gaps.";
-  else nx.textContent="Nothing urgent. When you add a new email tool, add it to SPF and turn on its DKIM signing.";
-  nodes.push(nx);show(box,nodes,false);
+  nodes.push(...nextSteps(d,a,EMAIL()));show(box,nodes,false);
 }
 function failMsg(err,d){
   if(typeof navigator!=="undefined"&&navigator.onLine===false)return"You're offline. Connect to the internet and try again.";
@@ -434,5 +465,5 @@ if(typeof document!=="undefined"){
   }document.documentElement.classList.remove("dc-wait");};
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",run);else run();
 }
-if(typeof module!=="undefined")module.exports={enquiryMailto,MAILTO_MAX,q,lookup,analyze,outcome,normalizeDomain,unicodeName,orgDomain,cleanTxt,provider,failMsg,relToIST,matches,CFG,DnsError,scrambleChar,settleTimes,revealRadius,seqDelay,polylineLength,calSrc};
+if(typeof module!=="undefined")module.exports={enquiryMailto,enquiryGmail,enquiryOutlook,nextSteps,MAILTO_MAX,q,lookup,analyze,outcome,normalizeDomain,unicodeName,orgDomain,cleanTxt,provider,failMsg,relToIST,matches,CFG,DnsError,scrambleChar,settleTimes,revealRadius,seqDelay,polylineLength,calSrc};
 })();

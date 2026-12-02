@@ -20,11 +20,11 @@ import re
 from datetime import date
 from html import escape
 from pathlib import Path
-from urllib.parse import quote
 
 import markdown
 
 import diagrams
+from enquiry import MAILTO_MAX, enquiry_gmail, enquiry_mailto, enquiry_outlook
 
 ROOT = Path(__file__).parent
 SITE = "https://pranav-codee.github.io"
@@ -101,25 +101,20 @@ CSP = (f"default-src 'none'; script-src {_script_src}; style-src 'self'; font-sr
 # The contact page alone may frame the Cal.com booking page. Every other page keeps CSP exactly.
 CSP_CONTACT = CSP + "; frame-src https://cal.com" if CAL_FRAME else CSP
 
-# The pre-filled enquiry email. assets/site.js builds the same link with
-# encodeURIComponent once a domain is known; quote() with these safe characters
-# encodes exactly as encodeURIComponent does, and a unit test checks they agree.
-ENQUIRY_LINES = ["Domain:", "Email provider (Google Workspace, Microsoft 365, Zoho, other, not sure):",
-                 "Services that send email for us (invoicing, newsletters, online store, other):", "Best time for a call:"]
-CRLF = "\r\n"  # line breaks inside a mailto body are CRLF (RFC 6068)
-
-
-def enquiry_mailto(domain=None):
-    subject = f"Email security for {domain}" if domain else "Email security for my business"
-    lines = list(ENQUIRY_LINES)
-    if domain:
-        lines[0] = f"Domain: {domain}"
-    enc = lambda s: quote(s, safe="-_.!~*'()")
-    return f"mailto:{EMAIL}?subject={enc(subject)}&body={enc(CRLF.join(lines))}"
-
-
-ENQUIRY_HREF = escape(enquiry_mailto())
-assert len(enquiry_mailto()) < 1900
+# The pre-filled enquiry email, built by enquiry.py: a mailto link for the [data-enquiry] button, and
+# Gmail and Outlook compose links under it for people with no mail app, for whom mailto does nothing.
+# All three are baked in here with no domain, so they work without JavaScript; once the domain checker
+# knows the domain, assets/site.js rewrites all three with it, and a test checks the two agree.
+ENQUIRY_HREF = escape(enquiry_mailto(EMAIL))
+assert len(enquiry_mailto(EMAIL)) < MAILTO_MAX
+_NEW_TAB = '<span class="offscreen"> (opens in a new tab)</span>'
+# One short line under every [data-enquiry] button. The copy button reuses wireCopyButtons in site.js,
+# which unhides it; without JavaScript it stays hidden, since it couldn't do anything.
+WEBMAIL = ('<p class="webmail">No mail app? Open in '
+           f'<a href="{escape(enquiry_gmail(EMAIL))}" data-enquiry-web="gmail" target="_blank" rel="noopener noreferrer">Gmail{_NEW_TAB}</a> · '
+           f'<a href="{escape(enquiry_outlook(EMAIL))}" data-enquiry-web="outlook" target="_blank" rel="noopener noreferrer">Outlook{_NEW_TAB}</a>'
+           f'<span hidden> · <button type="button" class="linkbtn" data-copy="{EMAIL}">copy address</button>'
+           ' <span class="copied mono" role="status"></span></span></p>')
 
 MARK = ('<svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="6" class="mark-bg"/>'
         '<text x="30" y="45" font-family="Arial,sans-serif" font-size="36" font-weight="700" class="mark-fg" text-anchor="middle">P</text>'
@@ -698,6 +693,7 @@ SECURITY = f"""
     </ul>
     <p>You pay after the setup call, once SPF and DKIM pass and DMARC is live, by UPI or bank transfer, and you get an invoice. Several domains or many sending services are quoted first.</p>
     <p class="cta"><a class="btn" href="{ENQUIRY_HREF}" data-enquiry>Ask about your domain</a>{BOOK_LINK}<a href="{{up}}security/sample/">See a sample report</a></p>
+    {WEBMAIL}
   </div>
   <!--PREVIEW-->
 </section>
@@ -1058,6 +1054,7 @@ SAMPLE_INDEX = f"""
   {lead("For your business")}
   <p>Your report would follow the same layout, with your own records and figures. The first check is free.</p>
   <p class="cta"><a class="btn" href="{ENQUIRY_HREF}" data-enquiry>Ask about your domain</a><a href="{{up}}security/#check">check your domain first</a></p>
+  {WEBMAIL}
 </section>
 """
 

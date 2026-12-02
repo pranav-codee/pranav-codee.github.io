@@ -107,7 +107,7 @@ main.col{padding-top:4.5rem;padding-bottom:2rem}
 /* Links that stand on their own get a hit area at least 24 px tall (WCAG 2.5.8). Vertical padding on an
    inline box grows what a tap can hit without changing the line height, so nothing moves. clone repeats
    it on every line of a link that wraps. */
-.more a,.crumb a,.bigmail a,.book a,.row-title a,.meta a,.files a,.lead-link{padding:.25rem 0;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.more a,.crumb a,.bigmail a,.book a,.row-title a,.meta a,.files a,.lead-link,.webmail a,.linkbtn{padding:.25rem 0;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 
 /* ---------- intro ---------- */
 .intro .id{margin-bottom:2rem}
@@ -248,6 +248,11 @@ main.col{padding-top:4.5rem;padding-bottom:2rem}
 
 .cta{display:flex;flex-wrap:wrap;align-items:center;gap:.9rem 1.5rem}
 .price .cta a:not(.btn){color:var(--fg);text-decoration-color:var(--faint)}
+/* Under each enquiry button: web-mail links for people with no mail app, and a copy button styled as a link. */
+.webmail{font-size:.9rem;color:var(--muted);margin:1rem 0 0}
+.webmail a,.linkbtn{color:var(--fg);text-decoration-color:var(--faint)}
+.linkbtn{font:inherit;line-height:inherit;background:none;border:0;margin:0;cursor:pointer;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.3em}
+.linkbtn:hover{text-decoration-color:currentColor}
 .timeline{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1.25rem;position:relative}
 .timeline::before{content:"";position:absolute;left:1.3rem;right:calc((100% - 5rem) / 5 - 1.3rem);top:1.3rem;border-top:1.5px solid var(--rule)}
 .timeline li{position:relative;color:var(--muted);font-size:.95rem;line-height:1.5}

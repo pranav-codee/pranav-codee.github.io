@@ -174,10 +174,11 @@ class NothingReal(unittest.TestCase):
 
     def test_domain_is_reserved(self):
         self.assertTrue(DATA["domain"].endswith(".example"))
-        # Providers and tools may be named; gmail.com is the enquiry address on the overview page.
+        # Providers and tools may be named; gmail.com is the enquiry address on the overview page, and
+        # mail.google.com and outlook.live.com are the web-mail links under its enquiry button.
         for name, text in self.texts():
             for host in re.findall(r"[a-z0-9.-]+\.(?:com|in|net|org)\b", text):
-                self.assertTrue(host.endswith(("google.com", "zoho.com", "mailchimp.com", "gmail.com")),
+                self.assertTrue(host.endswith(("google.com", "zoho.com", "mailchimp.com", "gmail.com", "outlook.live.com")),
                                 f"{name}: unexpected real domain {host}")
 
 

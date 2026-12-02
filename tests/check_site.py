@@ -10,6 +10,9 @@ Pages live at folder addresses (projects/epic/ is projects/epic/index.html). Eac
 is a redirect stub: a tiny page with a meta refresh to the new address, checked separately. No page
 links to a .html page or to index.html, and no canonical, Open Graph, microdata, sitemap or feed
 URL ends in .html, apart from 404.html.
+
+Every enquiry button has Gmail and Outlook compose links carrying the same recipient, subject
+and body as its mailto link, and every link opening another site in a new tab is noopener noreferrer.
 """
 import base64
 import hashlib
@@ -153,9 +156,41 @@ for p, pg in parsed.items():
     for want in [("alternate", "application/atom+xml"), ("manifest", None), ("apple-touch-icon", None)]:
         if want not in links:
             errors.append(f"{rel}: no <link rel={want[0]}> in the head")
+    # A link that opens a new tab must not hand the site to the new page (noopener); one to another site
+    # must not tell it which page the visitor came from either (noreferrer).
     for t, a in pg.tags:
-        if t == "a" and a.get("target") == "_blank" and "noopener" not in (a.get("rel") or ""):
-            errors.append(f"{rel}: target=_blank without rel=noopener")
+        if t == "a" and a.get("target") == "_blank":
+            tokens = set((a.get("rel") or "").split())
+            need = {"noopener", "noreferrer"} if urlsplit(a.get("href") or "").scheme in ("http", "https") else {"noopener"}
+            if not need <= tokens:
+                errors.append(f"{rel}: target=_blank link {a.get('href', '')[:60]} needs rel=\"{' '.join(sorted(need))}\"")
+    # Every enquiry button has Gmail and Outlook compose links after it, and all three carry the same
+    # recipient, subject and body. The k-th button pairs with the k-th Gmail and Outlook links.
+    email = next((a.get("data-email") for t, a in pg.tags if t == "body"), None)
+    mailtos = [a["href"] for t, a in pg.tags if t == "a" and "data-enquiry" in a]
+    webs = {k: [a["href"] for t, a in pg.tags if t == "a" and a.get("data-enquiry-web") == k] for k in ("gmail", "outlook")}
+    for k, hrefs in webs.items():
+        if len(hrefs) != len(mailtos):
+            errors.append(f"{rel}: {len(mailtos)} enquiry buttons but {len(hrefs)} {k} links")
+    for i, m in enumerate(mailtos):
+        mu = urlsplit(m)
+        q = dict(x.split("=", 1) for x in mu.query.split("&"))
+        want = (email, unquote(q.get("subject", "")), unquote(q.get("body", "")))
+        if mu.scheme != "mailto" or mu.path != email:
+            errors.append(f"{rel}: enquiry button {i + 1} does not mail {email}")
+        for k, base, subj in (("gmail", "https://mail.google.com/mail/", "su"),
+                              ("outlook", "https://outlook.live.com/mail/0/deeplink/compose", "subject")):
+            if i >= len(webs[k]):
+                continue
+            wu = urlsplit(webs[k][i])
+            wq = dict(x.split("=", 1) for x in wu.query.split("&"))
+            got = (unquote(wq.get("to", "")), unquote(wq.get(subj, "")), unquote(wq.get("body", "")))
+            if f"{wu.scheme}://{wu.netloc}{wu.path}" != base:
+                errors.append(f"{rel}: {k} link {i + 1} is not a {k} compose link")
+            if got != want:
+                errors.append(f"{rel}: {k} link {i + 1} does not carry the enquiry button's recipient, subject and body")
+            if "%0D%0A" not in webs[k][i]:
+                errors.append(f"{rel}: {k} link {i + 1} body has no %0D%0A line breaks")
         if t == "img" and "alt" not in a:
             errors.append(f"{rel}: <img> without alt")
         # A script from another origin must be pinned by Subresource Integrity, and the CSP
